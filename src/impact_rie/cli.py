@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from .advisory import parse_openvex, parse_osv
+from .daemon import PollDaemon
 from .engine import revalidate
 from .model import Advisory, ValidationError, VexStatement
 from .receipt import (
@@ -23,6 +24,7 @@ from .receipt import (
     verify_bundle,
 )
 from .sbom import load_sbom
+from .watch import WatchService, WatchStore
 
 
 def _load_advisories(paths: list[Path]) -> list[Advisory]:
@@ -92,6 +94,36 @@ def _diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def _watch(args: argparse.Namespace) -> int:
+    releases = [load_sbom(path).release for path in args.sbom]
+    vex = _load_vex(args.vex)
+    queries = []
+    for value in args.query:
+        text = Path(value[1:]).read_text(encoding="utf-8") if value.startswith("@") else value
+        queries.append(json.loads(text))
+    store = WatchStore(args.store)
+    try:
+        service = WatchService(releases, vex, store)
+        daemon = PollDaemon(
+            service,
+            queries,
+            opener=None,
+            endpoint=args.endpoint,
+            interval=args.interval,
+        )
+        receipts = daemon.run(max_cycles=args.cycles)
+        print(f"cycles={daemon.cycles} receipts={len(receipts)} stored={len(store.receipts())}")
+        for receipt in receipts:
+            print(
+                f"snapshot={receipt.snapshot_digest[:16]} "
+                f"revalidated={len(receipt.revalidated_releases)} "
+                f"reused={len(receipt.reused_releases)}"
+            )
+    finally:
+        store.close()
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="impact",
@@ -114,6 +146,16 @@ def _parser() -> argparse.ArgumentParser:
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.set_defaults(handler=_diff)
+
+    watch = commands.add_parser("watch", help="poll OSV and retain one receipt per changed snapshot")
+    watch.add_argument("--sbom", action="append", required=True, type=Path)
+    watch.add_argument("--query", action="append", required=True)
+    watch.add_argument("--vex", action="append", default=[], type=Path)
+    watch.add_argument("--endpoint", default="https://api.osv.dev/v1/query")
+    watch.add_argument("--store", type=Path, default=Path("watch.sqlite3"))
+    watch.add_argument("--interval", type=float, default=60.0)
+    watch.add_argument("--cycles", type=int, default=1)
+    watch.set_defaults(handler=_watch)
     return parser
 
 
