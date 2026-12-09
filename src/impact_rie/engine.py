@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Iterable, Mapping, Sequence
 
 from .advisory import WILDCARD_PRODUCT
@@ -61,8 +62,13 @@ def _normalised_pypi(name: str) -> str:
 
 def _names_match(purl: Purl, affected: AffectedPackage) -> bool:
     name = _full_name(purl)
-    if affected.ecosystem.lower() == "pypi":
+    ecosystem = affected.ecosystem.lower()
+    if ecosystem == "pypi":
         return _normalised_pypi(name) == _normalised_pypi(affected.name)
+    if ecosystem == "maven":
+        # OSV names Maven packages "groupId:artifactId"; the purl splits them
+        # into namespace and name.
+        return f"{purl.namespace}:{purl.name}" == affected.name
     return name == affected.name
 
 
@@ -127,17 +133,53 @@ def _component_outcomes(
     return tuple(outcomes)
 
 
+def _instant(timestamp: str) -> tuple[int, int, str]:
+    """A total, deterministic order over VEX timestamps.
+
+    Empty (0) ranks below naive (1), which ranks below timezone-aware (2);
+    within a class the parsed instant decides, then the original text.
+    """
+
+    text = timestamp.strip()
+    if not text:
+        return (0, 0, "")
+    normalised = text[:-1] + "+00:00" if text[-1:].lower() == "z" else text
+    try:
+        parsed = datetime.fromisoformat(normalised)
+    except ValueError as error:
+        raise EngineError(f"invalid VEX timestamp: {timestamp!r}") from error
+    aware = parsed.tzinfo is not None
+    if not aware:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return (2 if aware else 1, int(parsed.timestamp()), text)
+
+
+def _vex_applies(product_id: str, release: ProductRelease) -> bool:
+    if product_id in {release.product_id, release.key, WILDCARD_PRODUCT}:
+        return True
+    if not product_id.startswith("pkg:"):
+        return False
+    try:
+        wanted = Purl.parse(product_id)
+    except ValidationError:
+        # Unversioned or malformed purl products stay explicitly unmatched.
+        return False
+    return wanted in release.components
+
+
 def _relevant_vex(
     statements: Sequence[VexStatement], release: ProductRelease, advisory: Advisory
 ) -> tuple[VexStatement, ...]:
     identifiers = advisory.identifiers
-    products = {release.product_id, release.key, WILDCARD_PRODUCT}
     relevant = [
         statement
         for statement in statements
-        if statement.vulnerability_id in identifiers and statement.product_id in products
+        if statement.vulnerability_id in identifiers
+        and _vex_applies(statement.product_id, release)
     ]
-    return tuple(sorted(relevant, key=lambda s: (s.timestamp, s.statement_id), reverse=True))
+    return tuple(
+        sorted(relevant, key=lambda s: (_instant(s.timestamp), s.statement_id), reverse=True)
+    )
 
 
 def _identity_matches(
@@ -305,14 +347,12 @@ def _unmatched_vex(
     statements: Sequence[VexStatement],
 ) -> tuple[str, ...]:
     identifiers = set().union(*(advisory.identifiers for advisory in advisories)) if advisories else set()
-    products = {release.product_id for release in releases} | {release.key for release in releases} | {
-        WILDCARD_PRODUCT
-    }
     return tuple(
         sorted(
             statement.statement_id
             for statement in statements
-            if statement.vulnerability_id not in identifiers or statement.product_id not in products
+            if statement.vulnerability_id not in identifiers
+            or not any(_vex_applies(statement.product_id, release) for release in releases)
         )
     )
 
@@ -343,6 +383,21 @@ class ImpactReport:
     def counts(self) -> dict[str, int]:
         counter = Counter(finding.status for finding in self.findings)
         return {status: counter.get(status, 0) for status in STATUSES}
+
+    def coverage(self) -> dict[str, int]:
+        """Show how much of the release-advisory product space produced findings.
+
+        Findings are deliberately sparse, so this is what distinguishes
+        "evaluated and clean" from "never considered".
+        """
+
+        pairs = len(self.releases) * len(self.advisory_digests)
+        considered = len({(finding.release_key, finding.advisory_id) for finding in self.findings})
+        return {
+            "release_advisory_pairs": pairs,
+            "with_findings": considered,
+            "without_findings": pairs - considered,
+        }
 
 
 def impact(

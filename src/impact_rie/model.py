@@ -11,6 +11,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
+from urllib.parse import unquote
 
 POLICY_VERSION = "impact-policy/1"
 ENGINE_VERSION = "0.1.0"
@@ -104,8 +105,11 @@ class Purl:
         # The spec requires lowercase types; normalise accepted input rather
         # than reject a producer that wrote "PyPI".
         purl_type = parts[0].lower()
-        name = parts[-1]
-        namespace = "/".join(parts[1:-1])
+        # Purl path segments are percent-encoded by producers; decode them so
+        # identity matches the advisory database's plain names (e.g. @scope).
+        name = unquote(parts[-1])
+        namespace = "/".join(unquote(part) for part in parts[1:-1])
+        version = unquote(version)
         if not name:
             raise ValidationError("purl name must be non-empty")
         return cls(purl_type, name, version, namespace, qualifiers)

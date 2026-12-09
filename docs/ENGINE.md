@@ -22,9 +22,17 @@ A relevant VEX statement is also honoured when the installed version lies outsid
 - Ecosystems are compared case-insensitively; an unmapped purl type or unknown advisory ecosystem yields `unknown` when the package name matches, never a guessed match.
 - PyPI names are normalised for case and `-_.` separators; other ecosystems compare exactly.
 
+## Identity and VEX products
+
+Purl path segments are percent-decoded on parse, so `pkg:npm/%40angular/core@1.0.0` matches OSV's `@angular/core`. Maven advisories name packages `groupId:artifactId`, which is compared against the purl namespace and name. A VEX statement applies when its product is the release product ID, the release key, `*`, or a **versioned purl** of an installed component; unversioned or malformed purl products stay explicitly in `unmatched_vex`.
+
 ## VEX precedence
 
-The latest statement by timestamp (then statement ID) for the product or the `*` wildcard wins. A supplier assertion is recorded as the reason, not treated as ground truth.
+Statements are ordered by a total key over the parsed instant: timezone-aware timestamps rank above naive ones, which rank above an empty timestamp; within a class the instant decides, then the statement ID. String order is never used as if it were time. A supplier assertion is recorded as the reason, not treated as ground truth.
+
+## Coverage
+
+Findings are sparse by design, so `coverage()` reports the size of the release-advisory product space, how many pairs produced findings, and how many were evaluated without one. This distinguishes "clean" from "never considered"; absence of a finding is not by itself an evidenced `unaffected` verdict.
 
 ## Incremental cone
 
