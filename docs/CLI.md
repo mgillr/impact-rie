@@ -33,6 +33,17 @@ Measured with the Python implementation on this development machine (single run 
 
 The revalidation revalidated 20 releases and reused 980, and its report equalled a full recomputation. These are single-machine Python measurements, not a production latency guarantee; real-time monitoring would require indexing and likely a compiled core.
 
+These numbers are reproducible in work counts with the committed script:
+
+```bash
+.venv/bin/python scripts/bench_engine.py --releases 1000 --advisories 200
+# {"full_ms":1761.514,"releases":1000,"advisories":200,
+#  "revalidate_ms":112.069,"revalidated_releases":20,"reused_releases":980,
+#  "revalidated_report_equals_full":true}
+```
+
+Only the timings vary by machine; the construction and the revalidated/reused counts do not.
+
 ## Adversarial cases covered
 
 - malformed JSON, empty SBOM, SBOM with no usable purl;

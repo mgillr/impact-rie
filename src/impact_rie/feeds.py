@@ -201,35 +201,63 @@ def fetch_osv_snapshot(
     opener: Callable[..., Any] | None = None,
     endpoint: str = OSV_QUERY_ENDPOINT,
     timeout: float = 30.0,
+    page_limit: int = 20,
+    max_response_bytes: int = 16 * 1024 * 1024,
 ) -> AdvisorySnapshot:
     """Query OSV through an injected transport and commit the result.
 
-    The default opener is ``urllib.request.urlopen``. Tests supply a fake with
-    the same context-manager interface.
+    Every ``next_page_token`` is followed; exceeding ``page_limit`` or
+    ``max_response_bytes`` is an error rather than an incomplete snapshot.
+    The default opener is ``urllib.request.urlopen``; tests supply a fake.
     """
 
+    if page_limit < 1 or max_response_bytes < 1:
+        raise FeedError("page_limit and max_response_bytes must be positive")
     open_transport = opener or urllib.request.urlopen
     documents: list[Any] = []
     for query in queries:
         if not isinstance(query, Mapping):
             raise FeedError("each OSV query must be an object")
-        request = urllib.request.Request(
-            endpoint,
-            data=json.dumps(query, sort_keys=True).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with open_transport(request, timeout=timeout) as response:
-                payload = json.loads(response.read())
-        except FeedError:
-            raise
-        except (OSError, ValueError) as error:
-            raise FeedError(f"OSV query failed: {error}") from error
-        if not isinstance(payload, Mapping) or set(payload) - {"vulns", "next_page_token"}:
-            raise FeedError("malformed OSV API response")
-        vulns = payload.get("vulns", [])
-        if not isinstance(vulns, list):
-            raise FeedError("malformed OSV API response: vulns must be a list")
-        documents.extend(vulns)
+        page_token: str | None = None
+        pages = 0
+        while True:
+            pages += 1
+            if pages > page_limit:
+                raise FeedError(f"OSV response needs more than {page_limit} pages")
+            body = dict(query)
+            if page_token is not None:
+                body["page_token"] = page_token
+            outbound = urllib.request.Request(
+                endpoint,
+                data=json.dumps(body, sort_keys=True).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with open_transport(outbound, timeout=timeout) as response:
+                    raw = response.read(max_response_bytes + 1)
+            except FeedError:
+                raise
+            except (OSError, ValueError) as error:
+                raise FeedError(f"OSV query failed: {error}") from error
+            if len(raw) > max_response_bytes:
+                raise FeedError(
+                    f"OSV response exceeds the size limit of {max_response_bytes} bytes"
+                )
+            try:
+                payload = json.loads(raw)
+            except ValueError as error:
+                raise FeedError(f"OSV response is not JSON: {error}") from error
+            if not isinstance(payload, Mapping) or set(payload) - {"vulns", "next_page_token"}:
+                raise FeedError("malformed OSV API response")
+            vulns = payload.get("vulns", [])
+            if not isinstance(vulns, list):
+                raise FeedError("malformed OSV API response: vulns must be a list")
+            documents.extend(vulns)
+            token = payload.get("next_page_token")
+            if token is None:
+                break
+            if not isinstance(token, str) or not token:
+                raise FeedError("malformed OSV page token")
+            page_token = token
     return AdvisorySnapshot.from_documents("osv", fetched_at, documents)

@@ -23,4 +23,7 @@ This addresses the snowball problem where one flaw appears under a CVE, GHSA, PY
 - Alias equality is an identity claim, not proof that two records describe the same code path.
 - Snapshots are not signed. The digest proves content, not origin.
 - `fetched_at` is supplied by the caller; clock trust is external.
-- OSV pagination (`next_page_token`) is not followed in this milestone.
+- Pagination: every `next_page_token` is followed by repeating the query with `page_token`. Exceeding `page_limit` (default 20 pages per query) is refused rather than returning a partial snapshot.
+- Transport bounds: each response is read with a hard `max_response_bytes` limit (default 16 MiB); an oversized body is refused.
+- A snapshot with no advisories is valid; a query that returns nothing contributes none.
+- Responses are not cached, and repeated queries may observe a changing feed; the snapshot is the content observed during that call.

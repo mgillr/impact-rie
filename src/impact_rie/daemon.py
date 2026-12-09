@@ -33,6 +33,8 @@ class PollDaemon:
     endpoint: str = OSV_QUERY_ENDPOINT
     interval: float = 60.0
     sleep: Callable[[float], None] = time.sleep
+    page_limit: int = 20
+    max_response_bytes: int = 16 * 1024 * 1024
     max_failures: int = 5
     backoff_base: float = 1.0
     backoff_cap: float = 60.0
@@ -87,6 +89,8 @@ class PollDaemon:
                     issued_at,
                     opener=self.opener,
                     endpoint=self.endpoint,
+                    page_limit=self.page_limit,
+                    max_response_bytes=self.max_response_bytes,
                 )
                 content = commitment(
                     {"source": snapshot.source, "advisories": [a.to_dict() for a in snapshot.advisories]}
