@@ -1,0 +1,235 @@
+"""OSV feed snapshots and cross-source identity resolution.
+
+A snapshot is immutable evidence with a committed digest. Merging two
+observations resolves each advisory by the later observation time, and equal
+times with different content are refused rather than silently chosen.
+Transport is injected so network behavior is testable without a live call.
+"""
+
+from __future__ import annotations
+
+import json
+import urllib.request
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable, Mapping
+
+from .advisory import AdvisoryError, parse_osv
+from .model import Advisory, ValidationError, commitment
+
+OSV_QUERY_ENDPOINT = "https://api.osv.dev/v1/query"
+
+
+class FeedError(ValidationError):
+    """A feed response, snapshot or identity map violates the contract."""
+
+
+def _text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise FeedError(f"{field} must be a non-empty string")
+    return value
+
+
+def _canonical_advisories(documents: Iterable[Any]) -> tuple[Advisory, ...]:
+    by_id: dict[str, Advisory] = {}
+    for document in documents:
+        try:
+            advisory = parse_osv(document)
+        except AdvisoryError as error:
+            raise FeedError(f"invalid OSV record: {error}") from error
+        existing = by_id.get(advisory.advisory_id)
+        if existing is not None and existing != advisory:
+            raise FeedError(f"conflicting records for advisory {advisory.advisory_id}")
+        by_id[advisory.advisory_id] = advisory
+    return tuple(by_id[key] for key in sorted(by_id))
+
+
+@dataclass(frozen=True)
+class AdvisorySnapshot:
+    """One immutable observation of an advisory source."""
+
+    source: str
+    fetched_at: str
+    advisories: tuple[Advisory, ...]
+
+    def __post_init__(self) -> None:
+        _text(self.source, "snapshot source")
+        _text(self.fetched_at, "snapshot fetched_at")
+        if any(not isinstance(item, Advisory) for item in self.advisories):
+            raise FeedError("snapshot advisories must be Advisory records")
+
+    @classmethod
+    def from_documents(
+        cls, source: str, fetched_at: str, documents: Iterable[Any]
+    ) -> "AdvisorySnapshot":
+        return cls(source, fetched_at, _canonical_advisories(documents))
+
+    @property
+    def digest(self) -> str:
+        return commitment(
+            {
+                "advisories": [item.to_dict() for item in self.advisories],
+                "fetched_at": self.fetched_at,
+                "source": self.source,
+            }
+        )
+
+    def by_id(self, advisory_id: str) -> Advisory | None:
+        for advisory in self.advisories:
+            if advisory.advisory_id == advisory_id:
+                return advisory
+        return None
+
+    def merge(self, other: "AdvisorySnapshot") -> "AdvisorySnapshot":
+        """Resolve each ID by the later observation; refuse ambiguous ties."""
+
+        if not isinstance(other, AdvisorySnapshot):
+            raise FeedError("can only merge another AdvisorySnapshot")
+        if self.source != other.source:
+            raise FeedError("cannot merge snapshots from different sources")
+        fetched_at = max(self.fetched_at, other.fetched_at)
+        mine = {item.advisory_id: item for item in self.advisories}
+        theirs = {item.advisory_id: item for item in other.advisories}
+        merged = []
+        for advisory_id in sorted(set(mine) | set(theirs)):
+            left, right = mine.get(advisory_id), theirs.get(advisory_id)
+            if left is None or right is None:
+                merged.append(left or right)
+                continue
+            if left == right:
+                merged.append(left)
+                continue
+            if self.fetched_at == other.fetched_at:
+                raise FeedError(f"conflicting records at equal time for {advisory_id}")
+            merged.append(left if self.fetched_at > other.fetched_at else right)
+        return AdvisorySnapshot(self.source, fetched_at, tuple(merged))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "advisories": [item.to_dict() for item in self.advisories],
+            "fetched_at": self.fetched_at,
+            "source": self.source,
+        }
+
+    @classmethod
+    def from_dict(cls, document: Mapping[str, Any]) -> "AdvisorySnapshot":
+        try:
+            return cls(
+                document["source"],
+                document["fetched_at"],
+                tuple(Advisory.from_dict(item) for item in document["advisories"]),
+            )
+        except (KeyError, TypeError) as error:
+            raise FeedError(f"malformed snapshot: {error}") from error
+
+
+@dataclass(frozen=True)
+class AliasIndex:
+    """An identifier graph over advisories; resolution is transitive."""
+
+    _records: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    @classmethod
+    def from_advisories(cls, advisories: Iterable[Advisory]) -> "AliasIndex":
+        records: dict[str, set[str]] = {}
+        for advisory in advisories:
+            if not isinstance(advisory, Advisory):
+                raise FeedError("alias index needs Advisory records")
+            records.setdefault(advisory.advisory_id, set()).update(
+                identifier.upper() for identifier in advisory.identifiers
+            )
+        return cls(
+            tuple(
+                (advisory_id, tuple(sorted(identifiers)))
+                for advisory_id, identifiers in sorted(records.items())
+            )
+        )
+
+    def merge(self, other: "AliasIndex") -> "AliasIndex":
+        if not isinstance(other, AliasIndex):
+            raise FeedError("can only merge another AliasIndex")
+        records: dict[str, set[str]] = {
+            advisory_id: set(identifiers) for advisory_id, identifiers in self._records
+        }
+        for advisory_id, identifiers in other._records:
+            records.setdefault(advisory_id, set()).update(identifiers)
+        return AliasIndex(
+            tuple(
+                (advisory_id, tuple(sorted(identifiers)))
+                for advisory_id, identifiers in sorted(records.items())
+            )
+        )
+
+    def _edges(self) -> dict[str, set[str]]:
+        edges: dict[str, set[str]] = {}
+        for advisory_id, identifiers in self._records:
+            for identifier in identifiers:
+                edges.setdefault(identifier, set()).add(advisory_id)
+        return edges
+
+    def _identifiers_of(self, advisory_id: str) -> tuple[str, ...]:
+        for existing, identifiers in self._records:
+            if existing == advisory_id:
+                return identifiers
+        return (advisory_id,)
+
+    def resolve(self, identifier: str) -> tuple[str, ...]:
+        """Every advisory reachable from an identifier, sorted."""
+
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise FeedError("identifier must be a non-empty string")
+        edges = self._edges()
+        pending = [identifier.upper()]
+        seen_identifiers: set[str] = set()
+        found: set[str] = set()
+        while pending:
+            current = pending.pop()
+            if current in seen_identifiers:
+                continue
+            seen_identifiers.add(current)
+            for advisory_id in edges.get(current, ()):
+                if advisory_id in found:
+                    continue
+                found.add(advisory_id)
+                pending.extend(self._identifiers_of(advisory_id))
+        return tuple(sorted(found))
+
+
+def fetch_osv_snapshot(
+    queries: Iterable[Mapping[str, Any]],
+    fetched_at: str,
+    *,
+    opener: Callable[..., Any] | None = None,
+    endpoint: str = OSV_QUERY_ENDPOINT,
+    timeout: float = 30.0,
+) -> AdvisorySnapshot:
+    """Query OSV through an injected transport and commit the result.
+
+    The default opener is ``urllib.request.urlopen``. Tests supply a fake with
+    the same context-manager interface.
+    """
+
+    open_transport = opener or urllib.request.urlopen
+    documents: list[Any] = []
+    for query in queries:
+        if not isinstance(query, Mapping):
+            raise FeedError("each OSV query must be an object")
+        request = urllib.request.Request(
+            endpoint,
+            data=json.dumps(query, sort_keys=True).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with open_transport(request, timeout=timeout) as response:
+                payload = json.loads(response.read())
+        except FeedError:
+            raise
+        except (OSError, ValueError) as error:
+            raise FeedError(f"OSV query failed: {error}") from error
+        if not isinstance(payload, Mapping) or set(payload) - {"vulns", "next_page_token"}:
+            raise FeedError("malformed OSV API response")
+        vulns = payload.get("vulns", [])
+        if not isinstance(vulns, list):
+            raise FeedError("malformed OSV API response: vulns must be a list")
+        documents.extend(vulns)
+    return AdvisorySnapshot.from_documents("osv", fetched_at, documents)
