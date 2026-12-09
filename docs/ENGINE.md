@@ -12,6 +12,8 @@ For each release with at least one matching component, one finding is emitted pe
 
 Releases with no matching component produce no finding; the report records what was considered rather than inventing an unaffected verdict for every release/advisory pair. VEX statements that name no known product or vulnerability are listed in `unmatched_vex`.
 
+A relevant VEX statement is also honoured when the installed version lies outside the advisory's OSV range but the package identity matches. This represents backports: a supplier may know a release is affected, or that the vulnerable code is absent, despite the upstream range. Without VEX, an out-of-range release stays silent, and a withdrawn advisory never creates a finding from identity alone. The finding's `components` then list the identity-matched purls.
+
 ## Conservative matching
 
 - Exact membership in OSV `versions` is certain.

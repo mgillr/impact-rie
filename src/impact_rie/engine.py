@@ -140,22 +140,52 @@ def _relevant_vex(
     return tuple(sorted(relevant, key=lambda s: (s.timestamp, s.statement_id), reverse=True))
 
 
+def _identity_matches(
+    release: ProductRelease, advisory: Advisory
+) -> tuple[Purl, ...]:
+    """Components with the advisory's package identity, ignoring version."""
+
+    found = []
+    for component in sorted(release.components):
+        for affected in advisory.affected:
+            ecosystem = component.ecosystem
+            compatible = (
+                ecosystem is None
+                or affected.ecosystem.lower() not in _KNOWN_ECOSYSTEMS
+                or ecosystem.lower() == affected.ecosystem.lower()
+            )
+            if compatible and _names_match(component, affected):
+                found.append(component)
+                break
+    return tuple(found)
+
+
 def _classify(
     release: ProductRelease,
     advisory: Advisory,
     statements: Sequence[VexStatement],
 ) -> Finding | None:
     outcomes = _component_outcomes(release, advisory)
-    if not outcomes:
+    identity = _identity_matches(release, advisory)
+    if not outcomes and not identity:
         return None
     components = tuple(sorted(component.canonical() for component, _ in outcomes))
     key = release.key
     if advisory.withdrawn:
+        if not outcomes:
+            return None
         return Finding(key, advisory.advisory_id, UNAFFECTED, "advisory_withdrawn", components, ())
 
-    relevant = _relevant_vex(statements, release, advisory)
+    # A supplier can assert a backported fix outside the published range, so a
+    # relevant VEX statement is considered whenever the package identity
+    # matches, not only when the version falls inside an OSV range.
+    relevant = _relevant_vex(statements, release, advisory) if identity else ()
     if relevant:
         statement = relevant[0]
+        components = (
+            components
+            or tuple(sorted(component.canonical() for component in identity))
+        )
         vex_ids = (statement.statement_id,)
         if statement.status == "affected":
             return Finding(key, advisory.advisory_id, AFFECTED, "vex_affected", components, vex_ids)
@@ -174,6 +204,8 @@ def _classify(
             key, advisory.advisory_id, UNKNOWN, "vex_under_investigation", components, vex_ids
         )
 
+    if not outcomes:
+        return None
     if any(outcome is True for _, outcome in outcomes):
         return Finding(
             key, advisory.advisory_id, AFFECTED, "component_version_matches", components, ()
