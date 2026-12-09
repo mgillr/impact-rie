@@ -19,10 +19,23 @@ require a timely, evidence-backed answer. The open-source core keeps the decisio
 reproducible and auditable; an always-on hosted layer can add continuous feed monitoring,
 retained receipts and organisation-wide evidence.
 
+## Quickstart
+
+```bash
+impact scan --sbom sbom.json --advisories osv.json --vex vendor.openvex.json --out bundle.json
+impact verify bundle.json
+impact diff bundle-before.json bundle.json
+```
+
+`scan` reports `affected`, `unaffected` and `unknown` per release. `verify` re-executes the
+bundle instead of trusting its hash. `diff` revalidates only the changed cone and refuses a
+result that differs from full re-execution.
+
 ## Status
 
-Research prototype. The exact guarantees, limits and task evidence live in `docs/` and
-`docs/DOD.md`.
+Research prototype with a complete offline CLI path: domain model, SBOM/advisory/VEX
+ingestion, impact classification, cone revalidation, receipts and real-corpus CLI tests. See
+`docs/CLI.md` for measured latency and limits. No always-on hosted service exists yet.
 
 ## Development
 

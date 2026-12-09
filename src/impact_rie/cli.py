@@ -1,0 +1,130 @@
+"""Command-line interface: scan, verify and diff impact bundles.
+
+Exit codes: 0 success, 1 invalid or failing evidence, 2 usage error
+(argparse).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+from .advisory import parse_openvex, parse_osv
+from .engine import revalidate
+from .model import Advisory, ValidationError, VexStatement
+from .receipt import (
+    ReceiptError,
+    load_bundle,
+    make_bundle,
+    save_bundle,
+    verify_bundle,
+)
+from .sbom import load_sbom
+
+
+def _load_advisories(paths: list[Path]) -> list[Advisory]:
+    advisories: list[Advisory] = []
+    for path in paths:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(document, dict) and isinstance(document.get("vulns"), list):
+            records = document["vulns"]  # an OSV API response
+        elif isinstance(document, list):
+            records = document
+        else:
+            records = [document]
+        advisories.extend(parse_osv(record) for record in records)
+    return advisories
+
+
+def _load_vex(paths: list[Path]) -> list[VexStatement]:
+    statements: list[VexStatement] = []
+    for path in paths:
+        statements.extend(
+            parse_openvex(json.loads(Path(path).read_text(encoding="utf-8")))
+        )
+    return statements
+
+
+def _scan(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    releases = [load_sbom(path).release for path in args.sbom]
+    advisories = _load_advisories(args.advisories)
+    vex = _load_vex(args.vex)
+    bundle = make_bundle(releases, advisories, vex)
+    save_bundle(args.out, bundle)
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    counts = bundle.report.counts()
+    print(f"releases={len(releases)} advisories={len(advisories)} vex={len(vex)}")
+    print(
+        f"affected={counts['affected']} "
+        f"unaffected={counts['unaffected']} unknown={counts['unknown']}"
+    )
+    print(f"receipt={bundle.receipt.digest()}")
+    print(f"bundle={args.out}")
+    print(f"elapsed_ms={elapsed_ms:.3f}")
+    return 0
+
+
+def _verify(args: argparse.Namespace) -> int:
+    bundle = load_bundle(args.bundle)
+    verify_bundle(bundle)
+    print(f"VERIFIED receipt={bundle.receipt.digest()}")
+    return 0
+
+
+def _diff(args: argparse.Namespace) -> int:
+    before = load_bundle(args.before)
+    after = load_bundle(args.after)
+    result = revalidate(before.report, after.releases, after.advisories, after.vex)
+    if result.report != after.report:
+        raise ReceiptError(
+            "incremental revalidation does not equal re-execution of the after bundle"
+        )
+    for advisory_id in result.changed_advisories:
+        print(f"advisory {advisory_id}")
+    print(f"revalidated={len(result.revalidated_releases)}")
+    print(f"reused={len(result.reused_releases)}")
+    if not result.changed_advisories:
+        print("no changes")
+    return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="impact",
+        description="Revocation impact for regulated software interoperability scopes.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    scan = commands.add_parser("scan", help="classify SBOMs against advisories and write a bundle")
+    scan.add_argument("--sbom", action="append", required=True, type=Path)
+    scan.add_argument("--advisories", action="append", required=True, type=Path)
+    scan.add_argument("--vex", action="append", default=[], type=Path)
+    scan.add_argument("--out", type=Path, default=Path("impact-bundle.json"))
+    scan.set_defaults(handler=_scan)
+
+    verify = commands.add_parser("verify", help="re-execute a bundle and check its receipt")
+    verify.add_argument("bundle", type=Path)
+    verify.set_defaults(handler=_verify)
+
+    diff = commands.add_parser("diff", help="show the cone revalidated between two bundles")
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
+    diff.set_defaults(handler=_diff)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        return args.handler(args)
+    except (ValidationError, OSError, json.JSONDecodeError) as error:
+        print(f"impact: error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
