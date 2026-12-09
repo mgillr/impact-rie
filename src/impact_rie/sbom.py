@@ -1,0 +1,153 @@
+"""CycloneDX and SPDX 2.x JSON to canonical product releases.
+
+Only component identity is extracted. Nested CycloneDX component trees,
+dependency relationships and license data are deliberately out of scope for
+this milestone; skipping them is documented rather than guessed.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable, Mapping
+
+from .model import ProductRelease, Purl, ValidationError, commitment
+
+
+class SbomError(ValidationError):
+    """The document is not a usable CycloneDX or SPDX SBOM."""
+
+
+@dataclass(frozen=True)
+class SbomReport:
+    release: ProductRelease
+    skipped_components: tuple[str, ...]
+    format: str
+
+
+def _purl_or_none(value: Any) -> Purl | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return Purl.parse(value)
+    except ValidationError:
+        return None
+
+
+def _canonical_components(
+    entries: Iterable[tuple[str, Iterable[Any]]],
+) -> tuple[frozenset[Purl], tuple[str, ...]]:
+    found: set[Purl] = set()
+    skipped: list[str] = []
+    for identifier, purl_values in entries:
+        purls = [parsed for value in purl_values if (parsed := _purl_or_none(value))]
+        if not purls:
+            skipped.append(identifier)
+        else:
+            found.update(purls)
+    return frozenset(found), tuple(sorted(skipped))
+
+
+def _auto_release_id(components: frozenset[Purl]) -> str:
+    return "auto-" + commitment(sorted(purl.canonical() for purl in components))[:16]
+
+
+def _parse_cyclonedx(document: Mapping[str, Any]) -> SbomReport:
+    entries = document.get("components")
+    if not isinstance(entries, list) or not entries:
+        raise SbomError("CycloneDX document has no components")
+    if any(not isinstance(entry, Mapping) for entry in entries):
+        raise SbomError("CycloneDX components must be objects")
+    components, skipped = _canonical_components(
+        (
+            str(entry.get("name") or entry.get("bom-ref") or "<unnamed>"),
+            (entry.get("purl"),),
+        )
+        for entry in entries
+    )
+    if not components:
+        raise SbomError("CycloneDX document has no usable purl components")
+    metadata = document.get("metadata") or {}
+    product = metadata.get("component") if isinstance(metadata, Mapping) else None
+    product = product if isinstance(product, Mapping) else {}
+    product_id = product.get("name")
+    if not isinstance(product_id, str) or not product_id:
+        product_id = "cyclonedx:unnamed"
+    release_id = product.get("version")
+    if not isinstance(release_id, str) or not release_id:
+        release_id = _auto_release_id(components)
+    return SbomReport(ProductRelease(product_id, release_id, components), skipped, "cyclonedx")
+
+
+def _spdx_purls(package: Mapping[str, Any]) -> list[str]:
+    values = []
+    refs = package.get("externalRefs") or []
+    if not isinstance(refs, list):
+        return values
+    for reference in refs:
+        if not isinstance(reference, Mapping):
+            continue
+        if str(reference.get("referenceType", "")).lower() != "purl":
+            continue
+        locator = reference.get("referenceLocator")
+        if isinstance(locator, str):
+            values.append(locator)
+    return values
+
+
+def _parse_spdx(document: Mapping[str, Any]) -> SbomReport:
+    packages = document.get("packages")
+    if not isinstance(packages, list) or not packages:
+        raise SbomError("SPDX document has no packages")
+    if any(not isinstance(package, Mapping) for package in packages):
+        raise SbomError("SPDX packages must be objects")
+    described = document.get("documentDescribes") or []
+    if not isinstance(described, list):
+        raise SbomError("documentDescribes must be a list")
+    described_ids = {item for item in described if isinstance(item, str)}
+    product_package = next(
+        (package for package in packages if package.get("SPDXID") in described_ids),
+        None,
+    )
+    components, skipped = _canonical_components(
+        (
+            str(package.get("name") or package.get("SPDXID") or "<unnamed>"),
+            _spdx_purls(package),
+        )
+        for package in packages
+        if package is not product_package
+    )
+    if not components:
+        raise SbomError("SPDX document has no usable purl components")
+    if product_package is not None:
+        product_id = product_package.get("name") or "spdx:unnamed"
+        release_id = product_package.get("versionInfo")
+    else:
+        product_id = document.get("name") or "spdx:unnamed"
+        release_id = None
+    if not isinstance(product_id, str) or not product_id:
+        product_id = "spdx:unnamed"
+    if not isinstance(release_id, str) or not release_id:
+        release_id = _auto_release_id(components)
+    return SbomReport(ProductRelease(product_id, release_id, components), skipped, "spdx")
+
+
+def parse_sbom(document: Any) -> SbomReport:
+    """Dispatch on the document's declared format and fail closed."""
+
+    if not isinstance(document, Mapping):
+        raise SbomError("SBOM must be a JSON object")
+    if document.get("bomFormat") == "CycloneDX":
+        return _parse_cyclonedx(document)
+    if str(document.get("spdxVersion", "")).startswith("SPDX-2"):
+        return _parse_spdx(document)
+    raise SbomError("document is neither CycloneDX nor SPDX 2.x")
+
+
+def load_sbom(path: str | Path) -> SbomReport:
+    try:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise SbomError(f"cannot read SBOM {path}: {error}") from error
+    return parse_sbom(document)
