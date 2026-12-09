@@ -142,6 +142,25 @@ def _watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _receipts(args: argparse.Namespace) -> int:
+    store = WatchStore(args.store)
+    try:
+        rows = store.receipts()
+        inventories = store.inventories()
+        print(f"receipts={len(rows)} inventories={len(inventories)}")
+        for inventory in inventories:
+            latest = store.latest(inventory)
+            print(
+                f"inventory={inventory[:16]} latest={latest.snapshot_digest[:16]} "
+                f"issued={latest.issued_at} "
+                f"revalidated={len(latest.revalidated_releases)} "
+                f"reused={len(latest.reused_releases)}"
+            )
+    finally:
+        store.close()
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="impact",
@@ -184,6 +203,10 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--interval", type=float, default=60.0)
     watch.add_argument("--cycles", type=int, default=1)
     watch.set_defaults(handler=_watch)
+
+    receipts = commands.add_parser("receipts", help="inspect the durable watch receipt store")
+    receipts.add_argument("--store", type=Path, default=Path("watch.sqlite3"))
+    receipts.set_defaults(handler=_receipts)
     return parser
 
 

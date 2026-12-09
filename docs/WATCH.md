@@ -24,6 +24,14 @@ An unversioned package identity is indexed regardless of version; exact version 
 - 200 releases, one advisory: indexed candidates = **1**, revalidated = **1**, reused = **199**.
 - The test also asserts the watch report equals a full `impact` run after a withdrawal.
 
+## Durable identity and restart
+
+Receipts are keyed by `(inventory_digest, content_digest)`, where the content digest covers advisories only: polling the same evidence with a new `fetched_at` writes nothing. The latest snapshot per inventory is stored alongside its receipts, so a restart reloads its baseline instead of treating the feed as new. Two inventories observing the same snapshot keep separate receipts.
+
+The store takes an exclusive `flock` on `<database>.lock`; a second writer fails with `WatchError` instead of silently interleaving. SQLite uses `busy_timeout`, WAL and `synchronous=FULL`, and `PRAGMA user_version` gates the schema migration from the original snapshot-keyed table.
+
+`prune(keep_latest=N)` keeps the newest N receipts per inventory. `impact receipts --store watch.sqlite3` prints totals, inventories and each latest receipt.
+
 ## Limits
 
 - Indexing is by package identity, so it narrows work but cannot prove sublinear worst-case cost; one advisory can name an ecosystem-wide package.

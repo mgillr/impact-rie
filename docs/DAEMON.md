@@ -33,6 +33,13 @@ impact watch \
 - a malformed API response raises and stores nothing;
 - the CLI polls a real loopback HTTP server and prints `cycles=2 receipts=1`.
 
+## Resilience and observability
+
+- Transient `FeedError`, `WatchError`, `OSError` and `sqlite3.Error` failures are retried with exponential backoff (`backoff_base`, doubling, capped by `backoff_cap`) up to `max_failures`, then re-raised.
+- A bounded run (`max_cycles`) that ends on a failed attempt re-raises that error; an explicit `stop()` returns cleanly.
+- `install_signal_handlers()` maps SIGTERM/SIGINT to `stop()` in the main thread.
+- `daemon.log` records one structured entry per attempt (`cycle`, `outcome`, `error`), and `last_success_at` is the heartbeat an operator can alert on.
+
 ## Limits
 
 - No service manager, supervision, retry/backoff, TLS termination, authentication or multi-tenant hosting is included.
