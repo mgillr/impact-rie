@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+crypto = ["cryptography>=41"]
 
 [project.scripts]
 impact = "impact_rie.cli:main"
