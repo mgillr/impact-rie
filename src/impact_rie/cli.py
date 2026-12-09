@@ -10,6 +10,7 @@ import argparse
 import json
 import sys
 import time
+from fractions import Fraction
 from pathlib import Path
 
 from .advisory import parse_openvex, parse_osv
@@ -52,7 +53,16 @@ def _load_vex(paths: list[Path]) -> list[VexStatement]:
 
 def _scan(args: argparse.Namespace) -> int:
     started = time.perf_counter()
-    releases = [load_sbom(path).release for path in args.sbom]
+    reports = [
+        load_sbom(path, max_skipped_ratio=args.max_skipped_ratio) for path in args.sbom
+    ]
+    releases = [report.release for report in reports]
+    for report in reports:
+        names = " ".join(report.skipped_components)
+        print(
+            f"skipped={len(report.skipped_components)} "
+            f"ratio={report.skipped_ratio} {names}".rstrip()
+        )
     advisories = _load_advisories(args.advisories)
     vex = _load_vex(args.vex)
     bundle = make_bundle(releases, advisories, vex)
@@ -144,6 +154,12 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("--advisories", action="append", required=True, type=Path)
     scan.add_argument("--vex", action="append", default=[], type=Path)
     scan.add_argument("--out", type=Path, default=Path("impact-bundle.json"))
+    scan.add_argument(
+        "--max-skipped-ratio",
+        type=Fraction,
+        default=None,
+        help="refuse an SBOM when the share of unidentifiable components exceeds this (e.g. 1/4)",
+    )
     scan.set_defaults(handler=_scan)
 
     verify = commands.add_parser("verify", help="re-execute a bundle and check its receipt")

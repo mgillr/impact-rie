@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -26,6 +27,29 @@ class SbomReport:
     format: str
     dependencies: tuple[tuple[Purl, tuple[Purl, ...]], ...] = ()
     unresolved_references: tuple[str, ...] = ()
+
+    @property
+    def skipped_ratio(self) -> Fraction:
+        """Share of declared components with no usable identity."""
+
+        total = len(self.release.components) + len(self.skipped_components)
+        return Fraction(len(self.skipped_components), total) if total else Fraction(0)
+
+
+def _iter_cyclonedx_entries(entries: Iterable[Any]) -> Iterable[Mapping[str, Any]]:
+    """Nested components are real dependencies; walk all of them iteratively."""
+
+    stack = list(entries)
+    while stack:
+        entry = stack.pop()
+        if not isinstance(entry, Mapping):
+            raise SbomError("CycloneDX components must be objects")
+        yield entry
+        nested = entry.get("components")
+        if nested is not None:
+            if not isinstance(nested, list):
+                raise SbomError("nested CycloneDX components must be a list")
+            stack.extend(nested)
 
 
 def _dependency_graph(
@@ -115,14 +139,13 @@ def _parse_cyclonedx(document: Mapping[str, Any]) -> SbomReport:
     entries = document.get("components")
     if not isinstance(entries, list) or not entries:
         raise SbomError("CycloneDX document has no components")
-    if any(not isinstance(entry, Mapping) for entry in entries):
-        raise SbomError("CycloneDX components must be objects")
+    flat_entries = tuple(_iter_cyclonedx_entries(entries))
     components, skipped = _canonical_components(
         (
             str(entry.get("name") or entry.get("bom-ref") or "<unnamed>"),
             (entry.get("purl"),),
         )
-        for entry in entries
+        for entry in flat_entries
     )
     if not components:
         raise SbomError("CycloneDX document has no usable purl components")
@@ -137,7 +160,7 @@ def _parse_cyclonedx(document: Mapping[str, Any]) -> SbomReport:
         release_id = _auto_release_id(components)
     ref_to_purl: dict[str, Purl] = {}
     for entry, purl in [(product, _purl_or_none(product.get("purl")))] + [
-        (entry, _purl_or_none(entry.get("purl"))) for entry in entries
+        (entry, _purl_or_none(entry.get("purl"))) for entry in flat_entries
     ]:
         if purl is not None:
             ref_to_purl[str(entry.get("bom-ref") or purl.canonical())] = purl
@@ -223,21 +246,38 @@ def _parse_spdx(document: Mapping[str, Any]) -> SbomReport:
     )
 
 
-def parse_sbom(document: Any) -> SbomReport:
-    """Dispatch on the document's declared format and fail closed."""
+def parse_sbom(
+    document: Any, max_skipped_ratio: Fraction | None = None
+) -> SbomReport:
+    """Dispatch on the document's declared format and fail closed.
+
+    ``max_skipped_ratio`` refuses a document whose share of declared components
+    without usable identity exceeds the bound.
+    """
 
     if not isinstance(document, Mapping):
         raise SbomError("SBOM must be a JSON object")
     if document.get("bomFormat") == "CycloneDX":
-        return _parse_cyclonedx(document)
-    if str(document.get("spdxVersion", "")).startswith("SPDX-2"):
-        return _parse_spdx(document)
-    raise SbomError("document is neither CycloneDX nor SPDX 2.x")
+        report = _parse_cyclonedx(document)
+    elif str(document.get("spdxVersion", "")).startswith("SPDX-2"):
+        report = _parse_spdx(document)
+    else:
+        raise SbomError("document is neither CycloneDX nor SPDX 2.x")
+    if max_skipped_ratio is not None and report.skipped_ratio > max_skipped_ratio:
+        raise SbomError(
+            f"skipped ratio {report.skipped_ratio} exceeds the allowed {max_skipped_ratio}: "
+            f"{len(report.skipped_components)} of "
+            f"{len(report.release.components) + len(report.skipped_components)} components "
+            "have no usable identity"
+        )
+    return report
 
 
-def load_sbom(path: str | Path) -> SbomReport:
+def load_sbom(
+    path: str | Path, max_skipped_ratio: Fraction | None = None
+) -> SbomReport:
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise SbomError(f"cannot read SBOM {path}: {error}") from error
-    return parse_sbom(document)
+    return parse_sbom(document, max_skipped_ratio)

@@ -21,8 +21,21 @@
 
 Purls are deduplicated in a `frozenset`; skipped identifiers are sorted; fallback release IDs are derived from a SHA-256 commitment of the sorted canonical purls. Reordering components therefore cannot change the release.
 
+## Completeness
+
+Every nested CycloneDX `components` tree is walked (iteratively, so depth is bounded by the document rather than Python's recursion limit). A component without a usable purl is never silently dropped: it is listed in `skipped_components`.
+
+`SbomReport.skipped_ratio` is the exact fraction
+
+\[
+\frac{|\text{skipped}|}{|\text{skipped}|+|\text{identified}|}.
+\]
+
+`parse_sbom(..., max_skipped_ratio=Fraction(1,4))` refuses a document above that bound, and `impact scan --max-skipped-ratio 1/4` fails closed with exit status 1. The CLI always prints the skipped count, ratio and identifiers.
+
 ## Limits
 
-- CycloneDX nested component trees, services, dependency graphs and licenses are not ingested in this milestone.
-- SPDX `relationships` and `DEPENDS_ON` edges are not ingested; only the flat component inventory is.
+- CycloneDX services, compositions, tools and licence data are not ingested; dependency edges are handled separately (see `docs/GRAPH.md`).
+- SPDX relationship types other than `DEPENDS_ON` are not ingested into the graph.
 - A purl identifies a package; it does not prove the component is actually present, or that the SBOM is complete.
+- A skipped ratio bounds *declared but unidentifiable* components, not components the SBOM never declared.
