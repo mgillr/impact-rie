@@ -73,13 +73,21 @@ def _scan(args: argparse.Namespace) -> int:
 def _verify(args: argparse.Namespace) -> int:
     bundle = load_bundle(args.bundle)
     verify_bundle(bundle)
-    print(f"VERIFIED receipt={bundle.receipt.digest()}")
+    expected = getattr(args, "expect_inputs", None)
+    if expected and bundle.receipt.inputs_digest != expected:
+        raise ReceiptError(
+            f"expected inputs digest {expected}, got {bundle.receipt.inputs_digest}"
+        )
+    print(f"VERIFIED receipt={bundle.receipt.digest()} inputs={bundle.receipt.inputs_digest}")
     return 0
 
 
 def _diff(args: argparse.Namespace) -> int:
     before = load_bundle(args.before)
     after = load_bundle(args.after)
+    # Both endpoints must be genuine before any comparison is meaningful.
+    verify_bundle(before)
+    verify_bundle(after)
     result = revalidate(before.report, after.releases, after.advisories, after.vex)
     if result.report != after.report:
         raise ReceiptError(
@@ -140,6 +148,10 @@ def _parser() -> argparse.ArgumentParser:
 
     verify = commands.add_parser("verify", help="re-execute a bundle and check its receipt")
     verify.add_argument("bundle", type=Path)
+    verify.add_argument(
+        "--expect-inputs",
+        help="pin the expected inputs digest obtained out of band",
+    )
     verify.set_defaults(handler=_verify)
 
     diff = commands.add_parser("diff", help="show the cone revalidated between two bundles")

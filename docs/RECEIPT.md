@@ -4,11 +4,19 @@
 
 An `EvidenceBundle` holds the canonically ordered normalised inputs (releases, advisories, VEX), the impact report computed from them, the policy and engine versions, and a `Receipt`. It serialises to canonical JSON (`impact-bundle/1`) and round-trips exactly.
 
+## Provenance and input pinning
+
+A bundle may carry canonical `provenance` pairs (for example SBOM file digests, OSV snapshot source/time/digest and VEX document digests). They are part of `inputs_digest`, so they cannot be altered after issue without failing verification. `impact verify bundle.json --expect-inputs <digest>` compares the receipt against a digest obtained out of band, which is what turns self-consistency into a check against the supplier's real inputs.
+
+Loading is strict: releases, advisories, VEX statements and provenance must already be in canonical order, otherwise `from_dict` refuses the bundle rather than silently reordering it.
+
+`impact diff` verifies both bundles before comparing, so a tampered endpoint is an error, not a plausible delta.
+
 ## Receipt
 
 A receipt commits to:
 
-- `inputs_digest`: SHA-256 over the canonical inputs plus policy and engine versions;
+- `inputs_digest`: SHA-256 over the canonical inputs, provenance, policy and engine versions;
 - `per_release`: each release key with a digest of its findings;
 - `findings_digest`: all findings in canonical order;
 - the policy and engine versions.
