@@ -24,6 +24,64 @@ class SbomReport:
     release: ProductRelease
     skipped_components: tuple[str, ...]
     format: str
+    dependencies: tuple[tuple[Purl, tuple[Purl, ...]], ...] = ()
+    unresolved_references: tuple[str, ...] = ()
+
+
+def _dependency_graph(
+    raw: Any, ref_to_purl: Mapping[str, Purl]
+) -> tuple[tuple[tuple[Purl, tuple[Purl, ...]], ...], tuple[str, ...]]:
+    """Canonical purl edges from ref-based declarations; unknown refs are kept."""
+
+    if raw is None:
+        return (), ()
+    if not isinstance(raw, list):
+        raise SbomError("dependency declarations must be a list")
+    edges: dict[Purl, set[Purl]] = {}
+    unresolved: set[str] = set()
+    for entry in raw:
+        if not isinstance(entry, Mapping):
+            raise SbomError("dependency entries must be objects")
+        source_ref = entry.get("ref", entry.get("spdxElementId"))
+        target_refs = entry.get("dependsOn")
+        if target_refs is None and entry.get("relationshipType") == "DEPENDS_ON":
+            target_refs = [entry.get("relatedSpdxElement")]
+        if target_refs is None:
+            continue
+        if not isinstance(target_refs, list):
+            raise SbomError("dependency targets must be a list")
+        source = ref_to_purl.get(str(source_ref))
+        if source is None:
+            unresolved.add(str(source_ref))
+            unresolved.update(str(target) for target in target_refs)
+            continue
+        for target_ref in target_refs:
+            target = ref_to_purl.get(str(target_ref))
+            if target is None:
+                unresolved.add(str(target_ref))
+            elif target != source:
+                edges.setdefault(source, set()).add(target)
+    return (
+        tuple((source, tuple(sorted(targets))) for source, targets in sorted(edges.items())),
+        tuple(sorted(unresolved)),
+    )
+
+
+def transitive_dependencies(
+    dependencies: Iterable[tuple[Purl, Iterable[Purl]]], roots: Iterable[Purl]
+) -> frozenset[Purl]:
+    """Every node reachable from the roots; cycle-safe."""
+
+    adjacency = {source: tuple(targets) for source, targets in dependencies}
+    reached: set[Purl] = set()
+    pending = list(roots)
+    while pending:
+        current = pending.pop()
+        for child in adjacency.get(current, ()):
+            if child not in reached:
+                reached.add(child)
+                pending.append(child)
+    return frozenset(reached)
 
 
 def _purl_or_none(value: Any) -> Purl | None:
@@ -77,7 +135,22 @@ def _parse_cyclonedx(document: Mapping[str, Any]) -> SbomReport:
     release_id = product.get("version")
     if not isinstance(release_id, str) or not release_id:
         release_id = _auto_release_id(components)
-    return SbomReport(ProductRelease(product_id, release_id, components), skipped, "cyclonedx")
+    ref_to_purl: dict[str, Purl] = {}
+    for entry, purl in [(product, _purl_or_none(product.get("purl")))] + [
+        (entry, _purl_or_none(entry.get("purl"))) for entry in entries
+    ]:
+        if purl is not None:
+            ref_to_purl[str(entry.get("bom-ref") or purl.canonical())] = purl
+    dependencies, unresolved = _dependency_graph(
+        document.get("dependencies"), ref_to_purl
+    )
+    return SbomReport(
+        ProductRelease(product_id, release_id, components),
+        skipped,
+        "cyclonedx",
+        dependencies,
+        unresolved,
+    )
 
 
 def _spdx_purls(package: Mapping[str, Any]) -> list[str]:
@@ -130,7 +203,24 @@ def _parse_spdx(document: Mapping[str, Any]) -> SbomReport:
         product_id = "spdx:unnamed"
     if not isinstance(release_id, str) or not release_id:
         release_id = _auto_release_id(components)
-    return SbomReport(ProductRelease(product_id, release_id, components), skipped, "spdx")
+    ref_to_purl: dict[str, Purl] = {}
+    for package in packages:
+        purl = next(
+            (parsed for value in _spdx_purls(package) if (parsed := _purl_or_none(value))),
+            None,
+        )
+        if purl is not None and package.get("SPDXID"):
+            ref_to_purl[str(package["SPDXID"])] = purl
+    dependencies, unresolved = _dependency_graph(
+        document.get("relationships"), ref_to_purl
+    )
+    return SbomReport(
+        ProductRelease(product_id, release_id, components),
+        skipped,
+        "spdx",
+        dependencies,
+        unresolved,
+    )
 
 
 def parse_sbom(document: Any) -> SbomReport:
