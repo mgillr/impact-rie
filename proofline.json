@@ -61,11 +61,651 @@
     }
   ],
   "tasks": [
-    {"id":"I01","title":"Canonical domain model and commitments","phase":"implement","owner":"lane-a","depends_on":[],"requirements":["CANONICAL-MODEL"],"description":"Implement strict immutable records (Purl, Component, ProductRelease, Advisory, AffectedPackage, VersionRange, VexStatement), canonical JSON and SHA-256 commitments.","scope":{"allow":["src/impact_rie/model.py","tests/test_model.py","docs/MODEL.md"]},"criteria":[{"id":"I01-AC01","mandatory":true,"statement":"domain-model tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_model.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I01-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I01-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I01-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]},
-    {"id":"I02","title":"SBOM ingestion (CycloneDX and SPDX)","phase":"implement","owner":"lane-a","depends_on":["I01"],"requirements":["SBOM-INGESTION"],"description":"Parse CycloneDX JSON and SPDX 2.3 JSON into canonical ProductRelease records; reject malformed documents and report components without usable identity.","scope":{"allow":["src/impact_rie/sbom.py","tests/test_sbom.py","docs/SBOM.md"]},"criteria":[{"id":"I02-AC01","mandatory":true,"statement":"SBOM tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_sbom.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I02-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I02-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I02-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]},
-    {"id":"I03","title":"Advisory and VEX ingestion","phase":"implement","owner":"lane-a","depends_on":["I02"],"requirements":["ADVISORY-INGESTION","VEX-RECONCILIATION"],"description":"Parse OSV advisory records and OpenVEX statements into validated domain records; unknown ecosystems and missing justifications stay explicit.","scope":{"allow":["src/impact_rie/advisory.py","tests/test_advisory.py","docs/ADVISORY.md"]},"criteria":[{"id":"I03-AC01","mandatory":true,"statement":"advisory/VEX tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_advisory.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I03-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I03-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I03-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]},
-    {"id":"I04","title":"Impact engine and incremental revalidation","phase":"implement","owner":"lane-a","depends_on":["I03"],"requirements":["IMPACT-CONE","INCREMENTAL-REVALIDATION"],"description":"Match components to advisories with conservative version comparison, reconcile VEX, classify affected/unaffected/unknown, and revalidate only the changed cone while proving equality with a full recompute.","scope":{"allow":["src/impact_rie/engine.py","tests/test_engine.py","docs/ENGINE.md"]},"criteria":[{"id":"I04-AC01","mandatory":true,"statement":"engine tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_engine.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I04-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I04-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I04-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]},
-    {"id":"I05","title":"Evidence bundles and receipts","phase":"implement","owner":"lane-a","depends_on":["I04"],"requirements":["EVIDENCE-BUNDLE","MODEL-RECEIPTS"],"description":"Persist canonical bundles of normalised inputs and results, issue receipts committing to inputs, policy and per-release outcomes, and independently verify them by re-execution.","scope":{"allow":["src/impact_rie/receipt.py","tests/test_receipt.py","docs/RECEIPT.md"]},"criteria":[{"id":"I05-AC01","mandatory":true,"statement":"receipt tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_receipt.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I05-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I05-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I05-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]},
-    {"id":"I06","title":"CLI, corpus validation and definition of done","phase":"implement","owner":"lane-a","depends_on":["I05"],"requirements":["CLI","CORPUS-VALIDATION"],"description":"Implement scan/verify/diff commands, replay a real public SBOM and OSV advisory corpus, and record measured latency, adversarial cases and residual limits.","scope":{"allow":["src/impact_rie/cli.py","tests/test_cli.py","docs/CLI.md","README.md"]},"criteria":[{"id":"I06-AC01","mandatory":true,"statement":"CLI and corpus tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_cli.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"I06-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"I06-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"I06-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."]}
+    {
+      "id": "I01",
+      "title": "Canonical domain model and commitments",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [],
+      "requirements": [
+        "CANONICAL-MODEL"
+      ],
+      "description": "Implement strict immutable records (Purl, Component, ProductRelease, Advisory, AffectedPackage, VersionRange, VexStatement), canonical JSON and SHA-256 commitments.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/model.py",
+          "tests/test_model.py",
+          "docs/MODEL.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I01-AC01",
+          "mandatory": true,
+          "statement": "domain-model tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_model.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I01-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I01-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I01-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "I02",
+      "title": "SBOM ingestion (CycloneDX and SPDX)",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I01"
+      ],
+      "requirements": [
+        "SBOM-INGESTION"
+      ],
+      "description": "Parse CycloneDX JSON and SPDX 2.3 JSON into canonical ProductRelease records; reject malformed documents and report components without usable identity.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/sbom.py",
+          "tests/test_sbom.py",
+          "docs/SBOM.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I02-AC01",
+          "mandatory": true,
+          "statement": "SBOM tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_sbom.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I02-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I02-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I02-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "I03",
+      "title": "Advisory and VEX ingestion",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I02"
+      ],
+      "requirements": [
+        "ADVISORY-INGESTION",
+        "VEX-RECONCILIATION"
+      ],
+      "description": "Parse OSV advisory records and OpenVEX statements into validated domain records; unknown ecosystems and missing justifications stay explicit.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/advisory.py",
+          "tests/test_advisory.py",
+          "docs/ADVISORY.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I03-AC01",
+          "mandatory": true,
+          "statement": "advisory/VEX tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_advisory.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I03-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I03-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I03-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "I04",
+      "title": "Impact engine and incremental revalidation",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I03"
+      ],
+      "requirements": [
+        "IMPACT-CONE",
+        "INCREMENTAL-REVALIDATION"
+      ],
+      "description": "Match components to advisories with conservative version comparison, reconcile VEX, classify affected/unaffected/unknown, and revalidate only the changed cone while proving equality with a full recompute.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/engine.py",
+          "tests/test_engine.py",
+          "docs/ENGINE.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I04-AC01",
+          "mandatory": true,
+          "statement": "engine tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_engine.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I04-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I04-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I04-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "I05",
+      "title": "Evidence bundles and receipts",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I04"
+      ],
+      "requirements": [
+        "EVIDENCE-BUNDLE",
+        "MODEL-RECEIPTS"
+      ],
+      "description": "Persist canonical bundles of normalised inputs and results, issue receipts committing to inputs, policy and per-release outcomes, and independently verify them by re-execution.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/receipt.py",
+          "tests/test_receipt.py",
+          "docs/RECEIPT.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I05-AC01",
+          "mandatory": true,
+          "statement": "receipt tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_receipt.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I05-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I05-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I05-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "I06",
+      "title": "CLI, corpus validation and definition of done",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I05"
+      ],
+      "requirements": [
+        "CLI",
+        "CORPUS-VALIDATION"
+      ],
+      "description": "Implement scan/verify/diff commands, replay a real public SBOM and OSV advisory corpus, and record measured latency, adversarial cases and residual limits.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/cli.py",
+          "tests/test_cli.py",
+          "docs/CLI.md",
+          "README.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "I06-AC01",
+          "mandatory": true,
+          "statement": "CLI and corpus tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_cli.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "I06-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "I06-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "I06-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "J01",
+      "title": "Multi-site deployment inventory",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "I06"
+      ],
+      "requirements": [
+        "MULTI-SITE"
+      ],
+      "description": "Represent sites and installations, aggregate one release installed across several sites, and produce deterministic per-site impact views with receipts.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/inventory.py",
+          "tests/test_inventory.py",
+          "docs/INVENTORY.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "J01-AC01",
+          "mandatory": true,
+          "statement": "inventory tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_inventory.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "J01-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "J01-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "J01-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "J02",
+      "title": "OSV snapshots and alias index",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "J01"
+      ],
+      "requirements": [
+        "LIVE-EVIDENCE",
+        "IDENTITY-RESOLUTION"
+      ],
+      "description": "Ingest an OSV API response or snapshot with a committed digest, preserve withdrawals, and resolve CVE/GHSA/OSV aliases transitively and deterministically.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/feeds.py",
+          "tests/test_feeds.py",
+          "docs/FEEDS.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "J02-AC01",
+          "mandatory": true,
+          "statement": "feed and alias tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_feeds.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "J02-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "J02-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "J02-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "J03",
+      "title": "Remediation planner and CI payload",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "J02"
+      ],
+      "requirements": [
+        "REMEDIATION-PLAN"
+      ],
+      "description": "Turn affected findings into deterministic upgrade proposals, including manual-review actions when no fix exists, and emit a GitHub workflow-dispatch payload that never auto-merges.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/remediation.py",
+          "tests/test_remediation.py",
+          "docs/REMEDIATION.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "J03-AC01",
+          "mandatory": true,
+          "statement": "remediation tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_remediation.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "J03-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "J03-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "J03-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    },
+    {
+      "id": "J04",
+      "title": "Watch service and scale index",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "J03"
+      ],
+      "requirements": [
+        "ALWAYS-ON",
+        "SCALE-INDEX"
+      ],
+      "description": "Retain receipts across advisory snapshots in a durable watch store, resolve the changed cone through a component-to-release index without scanning every release, and record measured work and latency.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/watch.py",
+          "src/impact_rie/index.py",
+          "tests/test_watch.py",
+          "docs/WATCH.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "J04-AC01",
+          "mandatory": true,
+          "statement": "watch and index tests fail on the baseline and pass now",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_watch.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "J04-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "J04-AC03",
+          "mandatory": true,
+          "statement": "changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "J04-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not weaken a guarantee, skip a required adversarial case, or claim more than the tests establish."
+      ]
+    }
   ]
 }
