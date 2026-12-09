@@ -1,0 +1,41 @@
+# Impact engine and incremental revalidation
+
+## Status algebra
+
+For each release with at least one matching component, one finding is emitted per advisory:
+
+| Status | Cause |
+|---|---|
+| `affected` | A VEX `affected` statement, or no VEX and a component version certainly matches |
+| `unaffected` | Withdrawn advisory, VEX `not_affected` (with justification), VEX `fixed` |
+| `unknown` | VEX `under_investigation`, or the version cannot be compared defensibly |
+
+Releases with no matching component produce no finding; the report records what was considered rather than inventing an unaffected verdict for every release/advisory pair. VEX statements that name no known product or vulnerability are listed in `unmatched_vex`.
+
+## Conservative matching
+
+- Exact membership in OSV `versions` is certain.
+- Numeric dotted versions are compared by integer segments, with missing segments treated as zero.
+- Anything else (pre-release suffixes, epochs, distro revisions) returns `unknown`.
+- Ecosystems are compared case-insensitively; an unmapped purl type or unknown advisory ecosystem yields `unknown` when the package name matches, never a guessed match.
+- PyPI names are normalised for case and `-_.` separators; other ecosystems compare exactly.
+
+## VEX precedence
+
+The latest statement by timestamp (then statement ID) for the product or the `*` wildcard wins. A supplier assertion is recorded as the reason, not treated as ground truth.
+
+## Incremental cone
+
+`revalidate(previous, ...)` computes the changed advisory evidence set (advisory content **and** its applicable VEX statements) and the changed release set, then:
+
+- cone = releases with previous or new findings for changed advisories, plus releases whose SBOM changed;
+- findings outside the cone are reused;
+- cone releases are fully recomputed against all advisories.
+
+Tests assert the resulting report is exactly equal to a full `impact(...)` run, for both advisory withdrawal and VEX-only changes, and record `revalidated_releases` versus `reused_releases`.
+
+## Cost and limits
+
+A revalidation costs `O(|cone| × advisories × components)` rather than the full product. The goal is output-sensitive work, not a proof that every cone is small: a global advisory change can legitimately revalidate everything.
+
+No claim is made that a matching version means the vulnerable code is reachable, or that a VEX claim is correct.
