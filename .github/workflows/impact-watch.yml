@@ -1,0 +1,74 @@
+name: impact watch
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      sbom_path:
+        description: Path to the product SBOM
+        required: false
+        default: sbom.json
+      fail_on:
+        description: Policy threshold
+        required: false
+        default: affected
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install impact-rie
+        run: python -m pip install .
+
+      - name: Restore the OSV snapshot cache
+        uses: actions/cache@v4
+        with:
+          path: .impact/osv-cache.json
+          key: osv-cache-${{ github.run_id }}
+          restore-keys: osv-cache-
+
+      - name: Fetch advisories for every SBOM component
+        run: |
+          mkdir -p .impact
+          impact fetch-osv \
+            --sbom "${{ github.event.inputs.sbom_path || 'sbom.json' }}" \
+            --cache .impact/osv-cache.json \
+            --out .impact/advisories.json
+
+      - name: Scan
+        run: |
+          impact scan \
+            --sbom "${{ github.event.inputs.sbom_path || 'sbom.json' }}" \
+            --advisories .impact/advisories.json \
+            --format sarif \
+            --out .impact/impact.sarif \
+            --fail-on "${{ github.event.inputs.fail_on || 'affected' }}"
+
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: .impact/impact.sarif
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: impact-watch-evidence
+          path: .impact
+          retention-days: 30
+
+# Third-party actions are referenced by tag above for readability. Pin every
+# `uses:` to a full commit SHA before relying on this workflow (see docs/GITHUB.md).

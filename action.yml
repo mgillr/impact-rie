@@ -1,0 +1,112 @@
+name: impact-rie
+description: Revocation impact scan with SARIF output and re-executable evidence receipts
+inputs:
+  sbom:
+    description: Path to a CycloneDX or SPDX JSON SBOM
+    required: true
+  fail-on:
+    description: "Policy threshold: none, affected, unknown, low, medium, high or critical"
+    required: false
+    default: affected
+  max-skipped-ratio:
+    description: Refuse the SBOM above this fraction of unidentifiable components (e.g. 1/4)
+    required: false
+    default: ""
+  osv-endpoint:
+    description: OSV query endpoint
+    required: false
+    default: https://api.osv.dev/v1/query
+  cache:
+    description: OSV snapshot cache path (cache this file in the workflow)
+    required: false
+    default: .impact/osv-cache.json
+  upload-sarif:
+    description: Upload the SARIF report to GitHub code scanning
+    required: false
+    default: "true"
+  out-dir:
+    description: Directory for the advisories, SARIF and evidence bundle
+    required: false
+    default: .impact
+outputs:
+  receipt:
+    description: Receipt digest of the evidence bundle
+    value: ${{ steps.scan.outputs.receipt }}
+  status:
+    description: Exit status of the impact scan (0 pass, 1 policy breach)
+    value: ${{ steps.scan.outputs.status }}
+  sarif:
+    description: Path of the SARIF report
+    value: ${{ steps.scan.outputs.sarif }}
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install impact-rie
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+
+    - name: Prepare output directory
+      shell: bash
+      run: mkdir -p "${{ inputs.out-dir }}"
+
+    - name: Fetch OSV advisories (cached)
+      shell: bash
+      run: |
+        set -euo pipefail
+        impact fetch-osv \
+          --sbom "${{ inputs.sbom }}" \
+          --endpoint "${{ inputs.osv-endpoint }}" \
+          --cache "${{ inputs.cache }}" \
+          --out "${{ inputs.out-dir }}/advisories.json"
+
+    - name: Scan and keep the evidence bundle
+      id: scan
+      shell: bash
+      run: |
+        set +e
+        extra=()
+        if [ -n "${{ inputs.max-skipped-ratio }}" ]; then
+          extra+=(--max-skipped-ratio "${{ inputs.max-skipped-ratio }}")
+        fi
+        impact scan \
+          --sbom "${{ inputs.sbom }}" \
+          --advisories "${{ inputs.out-dir }}/advisories.json" \
+          --format sarif \
+          --out "${{ inputs.out-dir }}/impact.sarif" \
+          --fail-on "${{ inputs.fail-on }}" \
+          "${extra[@]}" | tee "${{ inputs.out-dir }}/scan.log"
+        status=${PIPESTATUS[0]}
+        impact scan \
+          --sbom "${{ inputs.sbom }}" \
+          --advisories "${{ inputs.out-dir }}/advisories.json" \
+          --out "${{ inputs.out-dir }}/impact-bundle.json" > /dev/null || status=$?
+        receipt=$(grep -m1 '^receipt=' "${{ inputs.out-dir }}/scan.log" | cut -d= -f2 || true)
+        echo "receipt=${receipt}" >> "$GITHUB_OUTPUT"
+        echo "sarif=${{ inputs.out-dir }}/impact.sarif" >> "$GITHUB_OUTPUT"
+        echo "status=${status}" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload SARIF to code scanning
+      if: ${{ inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.out-dir }}/impact.sarif
+
+    - name: Upload evidence
+      uses: actions/upload-artifact@v4
+      with:
+        name: impact-evidence
+        path: ${{ inputs.out-dir }}
+        retention-days: 30
+
+    - name: Enforce the policy result
+      shell: bash
+      run: |
+        if [ "${{ steps.scan.outputs.status }}" != "0" ]; then
+          echo "impact policy breach (status ${{ steps.scan.outputs.status }})" >&2
+          exit 1
+        fi
