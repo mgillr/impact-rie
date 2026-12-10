@@ -6,7 +6,7 @@ The latest release on the main branch receives security fixes. This is a researc
 
 ## Reporting a vulnerability
 
-Please email **rgillespie83@icloud.com** with a description, affected version or commit, reproduction, and impact. Do not open a public issue for an undisclosed vulnerability. You will get an acknowledgement, a triage decision, and a disclosure timeline; the default target for a critical fix is 30 days.
+Use GitHub’s private advisory channel at <https://github.com/mgillr/impact-rie/security/advisories/new>, or email **rgillespie83@icloud.com**, with a description, affected version or commit, reproduction, and impact. Do not open a public issue for an undisclosed vulnerability. The [support policy](SUPPORT.md) describes what is in scope. You will get an acknowledgement, a triage decision, and a disclosure timeline; the default target for a critical fix is 30 days.
 
 ## What this project does and does not protect
 

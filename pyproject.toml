@@ -24,6 +24,12 @@ crypto = ["cryptography>=41"]
 [project.scripts]
 impact = "impact_rie.cli:main"
 
+[project.urls]
+Documentation = "https://github.com/mgillr/impact-rie/blob/main/docs/README.md"
+Issues = "https://github.com/mgillr/impact-rie/issues"
+Repository = "https://github.com/mgillr/impact-rie"
+Support = "https://github.com/mgillr/impact-rie/blob/main/SUPPORT.md"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
