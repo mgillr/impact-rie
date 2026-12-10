@@ -2413,5 +2413,6 @@
         "Do not overclaim readiness, weaken a test, or skip a required case."
       ]
     }
-  ]
+  ,
+    {"id":"W01","title":"Reproducible dependency lockfile","phase":"implement","owner":"lane-a","depends_on":["V03"],"requirements":["LOCKFILE"],"description":"Commit uv.lock so installs can be reproduced with uv sync --locked, and document the locked workflow.","scope":{"allow":["uv.lock","tests/test_lockfile.py","docs/RELEASE.md"]},"criteria":[{"id":"W01-AC01","mandatory":true,"statement":"lockfile tests fail on the baseline and pass now","verifier":{"type":"test_red_green","test_file":"tests/test_lockfile.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"W01-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"W01-AC03","mandatory":true,"statement":"changes stay in scope","verifier":{"type":"scope"}},{"id":"W01-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not hand-edit the lockfile; it must come from the resolver."]}]
 }
