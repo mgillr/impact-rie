@@ -3110,6 +3110,7 @@
           "examples/client-projects/python-django/advisories.json.in",
           "examples/client-projects/python-django/expected.json",
           "examples/client-projects/python-django/sbom.json.in",
+          "proofline.json",
           "tests/test_client_cve_demos.py"
         ]
       },
