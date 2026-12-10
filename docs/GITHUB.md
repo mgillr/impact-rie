@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Replace this placeholder with the reviewed 40-hex release commit SHA.
-      - uses: mgillr/impact-rie@<release-commit-sha>
+      # Pinned to the action commit that passed the private GitHub smoke workflow.
+      - uses: mgillr/impact-rie@a32b07ff557f6af7848b3c0700b231697c6d7c84
         with:
           fail-on: affected
           upload-sarif: "false"
@@ -54,9 +54,9 @@ For private repositories without code-scanning access, or fork pull requests, se
 ## Reference and release status
 
 This repository is currently private and has no Marketplace release. External users cannot
-use it until the repository is made public. Before distributing the Action, publish a tested
-release and replace `<release-commit-sha>` with that release's full 40-hex commit SHA.
-Do not use a mutable branch or tag as a production reference.
+use it until the repository is made public. The example pins the exact commit that passed
+the private GitHub workflow; when updating the Action, change the reference only to a newly
+tested full 40-hex commit SHA. Do not use a mutable branch or tag as a production reference.
 
 All third-party actions in this repository are pinned to full commit SHAs. The current
 JavaScript actions use Node 24; re-check the upstream runtime as well as the SHA when

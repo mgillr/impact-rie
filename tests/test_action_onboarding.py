@@ -72,6 +72,12 @@ def test_user_guidance_is_current_and_actionable():
     assert "`sbom`" in github
     assert "mgillr/impact-rie@" in github
     assert "40-character" in github.lower() or "40-hex" in github.lower()
+    release_ref = re.search(
+        r"uses:\s+mgillr/impact-rie@([0-9a-f]{40})",
+        github,
+    )
+    assert release_ref
+    assert release_ref.group(1) == "a32b07ff557f6af7848b3c0700b231697c6d7c84"
     assert "current Python environment" in generate
     assert "lockfile parser" in generate
     assert "Syft" in readme
