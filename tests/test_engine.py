@@ -94,6 +94,16 @@ def test_go_semver_prefix_matches_osv_fixed_ranges():
     ) is False
 
 
+def test_fixed_upper_bound_resolves_an_incomparable_pre_release_start():
+    affected = AffectedPackage(
+        "PyPI",
+        "django",
+        ranges=(VersionRange("4.2a1", fixed="4.2.6"),),
+    )
+    assert matches_affected(purl(version="4.2.6"), affected) is False
+    assert matches_affected(purl(version="4.2.5.1"), affected) is None
+
+
 def test_affected_matching_is_conservative():
     affected = AffectedPackage("PyPI", "Django", ranges=(VersionRange("0", fixed="4.2.2"),))
     assert matches_affected(purl(version="4.2.1"), affected) is True

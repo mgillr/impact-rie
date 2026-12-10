@@ -23,6 +23,7 @@ All notable changes are recorded here. This project follows semantic versioning 
 ### Fixed
 
 - Go numeric semantic versions with a leading `v` now compare against OSV ecosystem ranges; unsupported pre-release forms remain `unknown`.
+- Explicit fixed upper bounds now suppress findings at or beyond the fixed version even when the OSV `introduced` marker is a pre-release that cannot be compared.
 - A valid empty OSV response now produces a verifiable zero-finding receipt rather than an execution error.
 
 ### Known limitations

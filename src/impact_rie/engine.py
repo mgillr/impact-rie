@@ -83,18 +83,28 @@ def _names_match(purl: Purl, affected: AffectedPackage) -> bool:
 def _version_in_range(
     version: str, version_range: VersionRange, ecosystem: str
 ) -> bool | None:
+    upper_order = None
+    if version_range.fixed is not None:
+        upper_order = compare_versions(
+            version, version_range.fixed, ecosystem
+        )
+        if upper_order is not None and upper_order >= 0:
+            return False
+    elif version_range.last_affected is not None:
+        upper_order = compare_versions(
+            version, version_range.last_affected, ecosystem
+        )
+        if upper_order is not None and upper_order > 0:
+            return False
+
     if version_range.introduced is not None:
         order = compare_versions(version, version_range.introduced, ecosystem)
         if order is None:
             return None
         if order < 0:
             return False
-    if version_range.fixed is not None:
-        order = compare_versions(version, version_range.fixed, ecosystem)
-        return None if order is None else order < 0
-    if version_range.last_affected is not None:
-        order = compare_versions(version, version_range.last_affected, ecosystem)
-        return None if order is None else order <= 0
+    if version_range.fixed is not None or version_range.last_affected is not None:
+        return None if upper_order is None else True
     return True
 
 

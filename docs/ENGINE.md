@@ -18,6 +18,7 @@ A relevant VEX statement is also honoured when the installed version lies outsid
 
 - Exact membership in OSV `versions` is certain.
 - Numeric dotted versions are compared by integer segments, with missing segments treated as zero. For Go only, a single leading `v` is ignored for this comparison.
+- A known `fixed` or `last_affected` upper bound is checked before an incomparable pre-release `introduced` marker. Versions at or above the known upper bound stay silent; versions inside an interval with unsupported bounds remain `unknown`.
 - Anything else (pre-release suffixes, epochs, distro revisions) returns `unknown`.
 - Ecosystems are compared case-insensitively; an unmapped purl type or unknown advisory ecosystem yields `unknown` when the package name matches, never a guessed match.
 - PyPI names are normalised for case and `-_.` separators; other ecosystems compare exactly.

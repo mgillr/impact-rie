@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
 # SPDX-License-Identifier: MIT
 
+from copy import deepcopy
 import json
 import subprocess
 import sys
@@ -93,6 +94,62 @@ def test_captured_syft_and_osv_snapshots_reproduce_real_cve_findings(client):
     assert affected_advisories(bundle.to_dict(), expected["cve"]) == tuple(
         expected["affected_advisory_ids"]
     )
+
+
+@pytest.mark.parametrize(
+    ("client", "fixed_version", "purl_prefix"),
+    [
+        ("npm-lodash", "4.17.21", "pkg:npm/lodash@"),
+        ("python-django", "4.2.6", "pkg:pypi/django@"),
+        (
+            "java-log4j",
+            "2.15.0",
+            "pkg:maven/org.apache.logging.log4j/log4j-core@",
+        ),
+        ("go-xnet", "v0.13.0", "pkg:golang/golang.org/x/net@"),
+    ],
+)
+def test_fixed_versions_at_osv_boundaries_do_not_remain_unknown(
+    client, fixed_version, purl_prefix
+):
+    directory = DEMO_ROOT / client
+    sbom = deepcopy(json.loads((directory / "sbom.json.in").read_text()))
+    raw_advisories = json.loads(
+        (directory / "advisories.json.in").read_text(encoding="utf-8")
+    )
+    expected = json.loads(
+        (directory / "expected.json").read_text(encoding="utf-8")
+    )
+    for component in sbom.get("components", []):
+        if component.get("purl", "").startswith(purl_prefix):
+            component["version"] = fixed_version
+            component["purl"] = f"{purl_prefix}{fixed_version}"
+    else:
+        assert any(
+            component.get("purl", "").startswith(purl_prefix)
+            for component in sbom.get("components", [])
+        ), client
+
+    records = (
+        raw_advisories.get("vulns", [])
+        if isinstance(raw_advisories, dict)
+        else raw_advisories
+    )
+    records = [
+        record
+        for record in records
+        if expected["cve"] in record.get("aliases", [])
+    ]
+    release = parse_sbom(sbom).release
+    report = impact([release], tuple(parse_osv(record) for record in records))
+
+    # No finding is not an evidenced "unaffected" status; it is silent above
+    # the fixed boundary, with coverage recording the evaluated pairs.
+    assert all(
+        report.status(release.key, advisory_id) is None
+        for advisory_id in expected["affected_advisory_ids"]
+    )
+    assert report.coverage()["release_advisory_pairs"] == len(records)
 
 
 def test_live_cve_checker_accepts_affected_alias_and_rejects_missing_or_unknown():
