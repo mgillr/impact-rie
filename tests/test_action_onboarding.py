@@ -77,7 +77,7 @@ def test_user_guidance_is_current_and_actionable():
         github,
     )
     assert release_ref
-    assert release_ref.group(1) == "a32b07ff557f6af7848b3c0700b231697c6d7c84"
+    assert release_ref.group(1) == "ed1091f2449ad47de36a7c8e735c99e333fdd626"
     assert "current Python environment" in generate
     assert "lockfile parser" in generate
     assert "Syft" in readme
@@ -98,7 +98,7 @@ def test_remote_action_smoke_uses_the_same_immutable_consumer_reference():
     ).read_text(encoding="utf-8")
     assert "workflow_dispatch:" in smoke
     assert (
-        "uses: mgillr/impact-rie@a32b07ff557f6af7848b3c0700b231697c6d7c84"
+        "uses: mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626"
         in smoke
     )
     assert "sbom:" not in smoke

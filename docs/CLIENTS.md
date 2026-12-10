@@ -28,4 +28,20 @@ It does not establish:
 - that every SBOM generator emits the required purls;
 - that a real organisation's advisory set is complete;
 - that the matching is semantically correct beyond package identity and version;
-- that the Action has been field-tested on a real repository.
+- customer demand or usability in independently owned repositories.
+
+## Live CVE client demos
+
+`examples/client-projects/` contains pinned package-manifest templates for npm, PyPI,
+Maven, and Go. `.github/workflows/client-cve-smoke.yml` copies one template into a
+temporary client workspace, generates CycloneDX with the pinned Syft Action, queries live
+OSV through `impact-rie`, and verifies an expected real CVE alias is classified `affected`:
+
+- lodash 4.17.20: CVE-2021-23337;
+- Django 4.2.1: CVE-2023-43665;
+- Log4j Core 2.14.1: CVE-2021-44228;
+- `golang.org/x/net` v0.7.0: CVE-2023-3978.
+
+These are deliberately vulnerable demo inputs, not recommended dependencies. They are
+stored as `*.in` templates so the main repository's own source SBOM does not include them.
+The workflow is a same-repository integration test; it is not customer validation.

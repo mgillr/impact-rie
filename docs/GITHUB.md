@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Pinned to the action commit that passed the private GitHub smoke workflow.
-      - uses: mgillr/impact-rie@a32b07ff557f6af7848b3c0700b231697c6d7c84
+      - uses: mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626
         with:
           fail-on: affected
           upload-sarif: "false"
@@ -53,14 +53,16 @@ For private repositories without code-scanning access, or fork pull requests, se
 
 ## Reference and release status
 
-This repository is currently private and has no Marketplace release. External users cannot
-use it until the repository is made public. The example pins the exact commit that passed
-the private GitHub workflow; when updating the Action, change the reference only to a newly
-tested full 40-hex commit SHA. Do not use a mutable branch or tag as a production reference.
+Repository visibility controls who can resolve this Action; consumers need read access to
+the repository. The example pins the exact commit that passed the remote Action smoke test.
+There is no Marketplace listing. When updating the Action, change the reference only to a
+newly tested full 40-hex commit SHA. Do not use a mutable branch or tag as a production
+reference.
 
 `.github/workflows/action-consumer-smoke.yml` exercises that immutable remote reference
-through GitHub's Action resolver. It runs inside this repository; it is not an external
-customer-repository or public-visibility test.
+through GitHub's Action resolver. It runs inside this repository; the separate real-CVE
+client workflow exercises sample package manifests, but neither substitutes for customer
+interviews or field use in an independently owned repository.
 
 All third-party actions in this repository are pinned to full commit SHAs. The current
 JavaScript actions use Node 24; re-check the upstream runtime as well as the SHA when
