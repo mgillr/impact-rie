@@ -108,7 +108,10 @@ def parse_osv(document: Any) -> Advisory:
     unique = sorted(
         set(affected), key=lambda item: (item.ecosystem.lower(), item.name.lower(), item.to_dict()["versions"])
     )
-    aliases = document.get("aliases") or ()
+    # Absent, null and empty alias lists are all valid: most records have none.
+    aliases = document.get("aliases")
+    if aliases is None:
+        aliases = []
     if not isinstance(aliases, list):
         raise AdvisoryError("OSV aliases must be a list")
     summary = document.get("summary")
