@@ -11,10 +11,18 @@ from __future__ import annotations
 import json
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from .advisory import AdvisoryError, parse_osv
-from .model import Advisory, ValidationError, commitment
+from .model import (
+    Advisory,
+    ProductRelease,
+    Purl,
+    ValidationError,
+    commitment,
+)
 
 OSV_QUERY_ENDPOINT = "https://api.osv.dev/v1/query"
 
@@ -192,6 +200,122 @@ class AliasIndex:
                 found.add(advisory_id)
                 pending.extend(self._identifiers_of(advisory_id))
         return tuple(sorted(found))
+
+
+def osv_package_name(purl: Purl) -> str | None:
+    """The package name OSV uses for a purl's ecosystem, or None if unmapped."""
+
+    if not isinstance(purl, Purl):
+        raise FeedError("expected a Purl")
+    ecosystem = purl.ecosystem
+    if ecosystem is None:
+        return None
+    if ecosystem == "Maven":
+        return f"{purl.namespace}:{purl.name}" if purl.namespace else purl.name
+    if ecosystem in {"npm", "Go"} and purl.namespace:
+        return f"{purl.namespace}/{purl.name}"
+    return purl.name
+
+
+def queries_from_release(release: ProductRelease) -> tuple[dict[str, Any], ...]:
+    """Canonical, deduplicated OSV query objects for one release's components."""
+
+    if not isinstance(release, ProductRelease):
+        raise FeedError("expected a ProductRelease")
+    found: set[tuple[str, str, str]] = set()
+    for component in release.components:
+        name = osv_package_name(component)
+        if name is None:
+            continue
+        found.add((component.ecosystem, name, component.version))
+    return tuple(
+        {"package": {"ecosystem": ecosystem, "name": name}, "version": version}
+        for ecosystem, name, version in sorted(found)
+    )
+
+
+def _advisory_to_osv(advisory: Advisory) -> dict[str, Any]:
+    affected = []
+    for item in advisory.affected:
+        ranges = []
+        for version_range in item.ranges:
+            events: list[dict[str, str]] = [
+                {"introduced": version_range.introduced or "0"}
+            ]
+            if version_range.fixed is not None:
+                events.append({"fixed": version_range.fixed})
+            elif version_range.last_affected is not None:
+                events.append({"last_affected": version_range.last_affected})
+            ranges.append({"type": "ECOSYSTEM", "events": events})
+        affected.append(
+            {
+                "package": {"ecosystem": item.ecosystem, "name": item.name},
+                "ranges": ranges,
+                "versions": sorted(item.versions),
+            }
+        )
+    document: dict[str, Any] = {
+        "affected": affected,
+        "aliases": list(advisory.aliases),
+        "id": advisory.advisory_id,
+        "summary": advisory.summary,
+    }
+    if advisory.severity:
+        document["severity"] = [
+            {"score": value, "type": "UNKNOWN"} for value in advisory.severity
+        ]
+    if advisory.withdrawn:
+        document["withdrawn"] = "withdrawn"
+    return document
+
+
+def snapshot_to_osv_documents(snapshot: AdvisorySnapshot) -> list[dict[str, Any]]:
+    """Re-emit supported OSV fields so the output feeds ``scan --advisories``."""
+
+    if not isinstance(snapshot, AdvisorySnapshot):
+        raise FeedError("expected an AdvisorySnapshot")
+    return [_advisory_to_osv(advisory) for advisory in snapshot.advisories]
+
+
+def save_snapshot(snapshot: AdvisorySnapshot, path: str | Path) -> None:
+    if not isinstance(snapshot, AdvisorySnapshot):
+        raise FeedError("expected an AdvisorySnapshot")
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(snapshot.to_dict(), sort_keys=True, separators=(",", ":")) + "\n",
+        encoding="ascii",
+    )
+
+
+def _instant(text: str) -> datetime:
+    normalised = text.strip()
+    if normalised[-1:].lower() == "z":
+        normalised = normalised[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(normalised)
+    except ValueError as error:
+        raise FeedError(f"invalid timestamp: {text!r}") from error
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def load_cached_snapshot(
+    path: str | Path, max_age_seconds: int, now: str
+) -> AdvisorySnapshot | None:
+    """Return a cached snapshot only while it is within its age bound."""
+
+    if max_age_seconds < 0:
+        raise FeedError("max_age_seconds must be non-negative")
+    target = Path(path)
+    try:
+        document = json.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise FeedError(f"cannot read snapshot cache {path}: {error}") from error
+    snapshot = AdvisorySnapshot.from_dict(document)
+    age = (_instant(now) - _instant(snapshot.fetched_at)).total_seconds()
+    return snapshot if age <= max_age_seconds else None
 
 
 def fetch_osv_snapshot(

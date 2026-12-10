@@ -10,11 +10,20 @@ import argparse
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from fractions import Fraction
 from pathlib import Path
 
 from .advisory import parse_openvex, parse_osv
 from .conformance import run_corpus
+from .feeds import (
+    FeedError,
+    fetch_osv_snapshot,
+    load_cached_snapshot,
+    queries_from_release,
+    save_snapshot,
+    snapshot_to_osv_documents,
+)
 from .daemon import PollDaemon
 from .engine import revalidate
 from .model import Advisory, ValidationError, VexStatement, severity_level
@@ -203,6 +212,37 @@ def _receipts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _fetch_osv(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
+    now = args.now or datetime.now(timezone.utc).isoformat()
+    releases = [load_sbom(path).release for path in args.sbom]
+    unique: dict[tuple[str, str, str], dict] = {}
+    for release in releases:
+        for query in queries_from_release(release):
+            package = query["package"]
+            unique[(package["ecosystem"], package["name"], query["version"])] = query
+    queries = tuple(unique[key] for key in sorted(unique))
+    if not queries:
+        raise FeedError("no SBOM component has a mappable ecosystem")
+
+    snapshot = None
+    if args.cache is not None and args.cache.exists():
+        snapshot = load_cached_snapshot(args.cache, args.max_age_seconds, now)
+    cache_state = "off" if args.cache is None else ("reused" if snapshot else "written")
+    if snapshot is None:
+        snapshot = fetch_osv_snapshot(queries, now, endpoint=args.endpoint)
+        if args.cache is not None:
+            save_snapshot(snapshot, args.cache)
+
+    document = {"vulns": snapshot_to_osv_documents(snapshot)}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    print(f"queries={len(queries)} advisories={len(snapshot.advisories)} cache={cache_state}")
+    print(f"output={args.out} elapsed_ms={elapsed_ms:.3f}")
+    return 0
+
+
 def _conformance(args: argparse.Namespace) -> int:
     results = run_corpus(args.corpus)
     failed = [result for result in results if not result.passed]
@@ -270,6 +310,17 @@ def _parser() -> argparse.ArgumentParser:
     receipts = commands.add_parser("receipts", help="inspect the durable watch receipt store")
     receipts.add_argument("--store", type=Path, default=Path("watch.sqlite3"))
     receipts.set_defaults(handler=_receipts)
+
+    fetch = commands.add_parser(
+        "fetch-osv", help="query OSV for an SBOM's components, reusing a bounded-age cache"
+    )
+    fetch.add_argument("--sbom", action="append", required=True, type=Path)
+    fetch.add_argument("--out", type=Path, default=Path("advisories.json"))
+    fetch.add_argument("--cache", type=Path)
+    fetch.add_argument("--max-age-seconds", type=int, default=86400)
+    fetch.add_argument("--endpoint", default="https://api.osv.dev/v1/query")
+    fetch.add_argument("--now", help="ISO timestamp used for cache age and snapshot metadata")
+    fetch.set_defaults(handler=_fetch_osv)
 
     conformance = commands.add_parser(
         "conformance", help="run the published conformance corpus"

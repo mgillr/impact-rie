@@ -17,6 +17,12 @@
 
 This addresses the snowball problem where one flaw appears under a CVE, GHSA, PYSEC and OSV identifier: impact is attributed to all known records rather than whichever one a feed happened to name.
 
+## SBOM-derived queries
+
+`queries_from_release` converts each component with a mapped ecosystem into an OSV query, using OSV's package naming: `@scope/name` for npm, `groupId:artifactId` for Maven, the full module path for Go, and the plain name for PyPI, crates.io and NuGet. Components with unmapped purl types are skipped, and queries are deduplicated and sorted by `(ecosystem, name, version)`.
+
+`impact fetch-osv --sbom product.json --out advisories.json --cache cache.json --max-age-seconds 86400` derives the queries, reuses the cache while it is within its age bound, otherwise queries OSV, then writes `{"vulns": [...]}` in a form `scan --advisories` accepts. `--now` pins the clock for reproducible cache decisions.
+
 ## Limits
 
 - Aliases come from the advisory records; an unreported alias cannot be discovered.
