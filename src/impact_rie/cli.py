@@ -110,7 +110,7 @@ def _scan(args: argparse.Namespace) -> int:
             f"{len(breaches)} finding(s) [{', '.join(breaches[:5])}]",
             file=sys.stderr,
         )
-        return 1
+        return 10 if args.exit_codes == "strict" else 1
     return 0
 
 
@@ -300,6 +300,12 @@ def _parser() -> argparse.ArgumentParser:
         prog="impact",
         description="Revocation impact for regulated software interoperability scopes.",
     )
+    parser.add_argument(
+        "--exit-codes",
+        choices=("legacy", "strict"),
+        default="legacy",
+        help="legacy: 1 for a breach or an error; strict: 10 breach, 20 error",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
     scan = commands.add_parser("scan", help="classify SBOMs against advisories and write a bundle")
@@ -403,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
             "hint: generate inputs with `impact sbom` and `impact fetch-osv`.",
             file=sys.stderr,
         )
-        return 1
+        return 20 if args.exit_codes == "strict" else 1
     except (ValidationError, json.JSONDecodeError) as error:
         print(f"impact: error: {error}", file=sys.stderr)
         if "cannot read" in str(error):
@@ -411,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
                 "hint: generate inputs with `impact sbom` and `impact fetch-osv`.",
                 file=sys.stderr,
             )
-        return 1
+        return 20 if args.exit_codes == "strict" else 1
 
 
 if __name__ == "__main__":

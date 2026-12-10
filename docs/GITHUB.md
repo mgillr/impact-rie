@@ -47,9 +47,15 @@ Fork PRs do not receive repository secrets or a write token. Do not use `pull_re
 | Scan/watch | `contents: read`, `actions: read`, `security-events: write` |
 | Remediation | `contents: write`, `pull-requests: write` plus the approval environment |
 
+## Trust boundary and exit codes
+
+- Every third-party `uses:` is pinned to a 40-hex commit SHA with the tag in a trailing comment. Tags may move; SHAs do not.
+- The Action runs `impact --exit-codes strict`: `0` success, `10` policy breach, `20` execution error. The enforcing step fails with `1` on a breach and `2` on an execution error, so CI can tell them apart. The CLI keeps the legacy `1` default unless `--exit-codes strict` is passed.
+- `uv.lock` is not committed: dependency versions are resolved at install time. This is a known reproducibility gap.
+
 ## Before you rely on this
 
-- Pin every `uses:` to a full commit SHA; tags are shown only for readability in this repository.
+- Re-verify the pinned SHAs when a dependency needs updating; the pin, not the tag, is the contract.
 - Store signing keys in secrets or use OIDC/Sigstore; never commit them.
 - Cache the OSV snapshot to reduce load and rate-limit exposure.
 - Read `SECURITY.md`: bundles and receipts are plaintext, and a receipt is not erasure.
