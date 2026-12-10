@@ -142,6 +142,7 @@ runs:
         name: impact-evidence
         path: ${{ inputs.out-dir }}
         retention-days: 30
+        include-hidden-files: true
 
     - name: Enforce the policy result
       shell: bash

@@ -229,8 +229,8 @@ def make_bundle(
     ordered_advisories = tuple(sorted(advisories, key=lambda item: item.advisory_id))
     ordered_vex = tuple(sorted(vex, key=lambda item: item.statement_id))
     ordered_provenance = _canonical_provenance(provenance)
-    if not ordered_releases or not ordered_advisories:
-        raise ReceiptError("a bundle needs at least one release and one advisory")
+    if not ordered_releases:
+        raise ReceiptError("a bundle needs at least one release")
     report = impact(ordered_releases, ordered_advisories, ordered_vex)
     return EvidenceBundle(
         ordered_releases,

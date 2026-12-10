@@ -45,6 +45,11 @@ def test_action_status_output_matches_strict_cli_exit_codes():
     assert "20) echo" in ACTION
 
 
+def test_hidden_evidence_directory_is_retained_as_an_artifact():
+    upload = ACTION.split("name: Upload evidence", 1)[1]
+    assert "include-hidden-files: true" in upload
+
+
 def test_included_watch_workflow_uses_the_action_without_a_prebuilt_sbom():
     assert "uses: ./" in WATCH
     assert "sbom_path" not in WATCH

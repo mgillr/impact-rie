@@ -36,5 +36,9 @@ It raises `ReceiptError` naming the first class of mismatch. A matching hash alo
 ## Limits
 
 - The bundle proves what this engine concluded from the bundled inputs. It does not prove the SBOMs are complete, the advisories true, or the VEX claims honest.
-- A bundle that omits a release or advisory is internally consistent but incomplete; completeness needs an independently obtained inventory or feed commitment.
+- A bundle requires at least one release, but may contain zero advisories when the supplied
+  feed/query returned no records. That produces zero release-advisory pairs and makes no
+  claim that a release is unaffected or secure. If advisories were omitted rather than
+  absent from the queried feed, the receipt alone cannot establish feed completeness; use
+  independently committed inventory and feed provenance.
 - The receipt is not a signature. Origin requires a separate authenticated envelope.
