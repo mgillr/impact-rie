@@ -3173,7 +3173,7 @@
         "PYTHON-PACKAGE-ARTIFACTS",
         "RELEASE-CLAIMS"
       ],
-      "description": "Scan committed history for secrets/internal paths, document the one exact false-positive allowlist, modernize package metadata, and build/install-check wheel and sdist without publishing to PyPI.",
+      "description": "Scan committed history for secrets/internal paths, declare file-level MIT attribution, modernize package metadata, build/install-check distributions, and validate real vulnerable and fixed-version client cases before public release.",
       "scope": {
         "allow": [
           ".github/ISSUE_TEMPLATE/config.yml",
@@ -3187,6 +3187,7 @@
           "README.md",
           "action.yml",
           "docs/CLIENTS.md",
+          "docs/ENGINE.md",
           "docs/GITHUB.md",
           "docs/RELEASE.md",
           "examples/client-projects/go-xnet/advisories.json.in",
@@ -3285,6 +3286,17 @@
           }
         },
         {
+          "id": "Z04-AC08",
+          "mandatory": true,
+          "statement": "real fixed-version client tests fail on the baseline and pass without weakening unknown behavior",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_client_cve_demos.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
           "id": "Z04-AC02",
           "mandatory": true,
           "statement": "full suite and package fixture checks pass",
@@ -3346,9 +3358,76 @@
       "stop_rules": [
         "The gitleaks allowlist may suppress only the documented private-key type-name false positive, never a secret value or broad path/rule.",
         "Build and test Python distributions, but do not publish to PyPI until external end-user value is confirmed.",
-        "Do not claim market leadership, regulatory readiness, or customer validation from local or same-repository tests."
+        "Do not claim market leadership, regulatory readiness, or customer validation from local or same-repository tests.",
+        "A fixed OSV upper bound may resolve a version even if the introduced marker is unsupported; do not call the result unaffected without evidence."
+      ]
+    },
+    {
+      "id": "Z05",
+      "title": "Classify fixed OSV boundaries despite pre-release starts",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Z04"
+      ],
+      "requirements": [
+        "FIXED-VERSION-BOUNDARY"
+      ],
+      "description": "Use authoritative fixed/last-affected OSV upper bounds before returning unknown from an incomparable introduced pre-release, without relaxing unknown for versions inside unsupported intervals.",
+      "scope": {
+        "allow": [
+          "CHANGELOG.md",
+          "docs/ENGINE.md",
+          "src/impact_rie/engine.py",
+          "tests/test_client_cve_demos.py",
+          "tests/test_engine.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Z05-AC01",
+          "mandatory": true,
+          "statement": "real fixed-version demo tests fail on the baseline and pass after implementation",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_client_cve_demos.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Z05-AC02",
+          "mandatory": true,
+          "statement": "full suite, client corpus and end-to-end simulation green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest && bash scripts/run_clients.sh && python3 scripts/e2e_client.py",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z05-AC03",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Z05-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "A version at or above an explicit fixed boundary may be silent but must not be relabeled unaffected without evidence.",
+        "Versions below a fixed boundary remain unknown when the introduced bound cannot be compared."
       ]
     }
-  ,
-    {"id":"Z05","title":"Classify fixed OSV boundaries despite pre-release starts","phase":"implement","owner":"lane-a","depends_on":["Z04"],"requirements":["FIXED-VERSION-BOUNDARY"],"description":"Use authoritative fixed/last-affected OSV upper bounds before returning unknown from an incomparable introduced pre-release, without relaxing unknown for versions inside unsupported intervals.","scope":{"allow":["CHANGELOG.md","docs/ENGINE.md","src/impact_rie/engine.py","tests/test_client_cve_demos.py","tests/test_engine.py"]},"criteria":[{"id":"Z05-AC01","mandatory":true,"statement":"real fixed-version demo tests fail on the baseline and pass after implementation","verifier":{"type":"test_red_green","test_file":"tests/test_client_cve_demos.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Z05-AC02","mandatory":true,"statement":"full suite, client corpus and end-to-end simulation green","verifier":{"type":"command","cmd":".venv/bin/pytest && bash scripts/run_clients.sh && python3 scripts/e2e_client.py","expect_exit":0}},{"id":"Z05-AC03","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Z05-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["A version at or above an explicit fixed boundary may be silent but must not be relabeled unaffected without evidence.","Versions below a fixed boundary remain unknown when the introduced bound cannot be compared."]}]
+  ]
 }
