@@ -25,7 +25,7 @@ Ed25519 is deterministic, so the same receipt and signer always produce the same
 ## What it does not prove
 
 - A valid signature over a wrong receipt still verifies as a signature. Only re-execution catches the wrong model.
-- The registry is a trust root supplied by the operator; it does not establish that the key belongs to a hospital.
+- The registry is a trust root supplied by the operator; it does not establish that a key belongs to the named organization or supplier.
 - Signing does not add confidentiality, erase data, or prove an SBOM complete.
 
 ## Dependency

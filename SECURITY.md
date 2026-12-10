@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest release on the main branch receives security fixes. This is a research prototype, not a certified medical-device product.
+The latest release on the main branch receives security fixes. This is a software supply-chain evidence tool, not a certification of product safety, regulatory compliance, or business outcomes.
 
 ## Reporting a vulnerability
 
@@ -22,5 +22,5 @@ It provides deterministic receipts, conservative matching and causal revocation 
 
 - Feed content is trusted only as far as the caller's snapshot; the digest proves content, not origin.
 - Receipt signatures require an operator-supplied key registry; key-to-organisation binding is external.
-- CI uses version-tagged GitHub actions; SHA pinning is recommended before relying on the pipeline.
+- CI and the Action workflows pin third-party actions to full commit SHAs; see `docs/GITHUB.md`.
 - The daemon's `--endpoint` can be pointed at any host; use a trusted HTTPS endpoint in operation.

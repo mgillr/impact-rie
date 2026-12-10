@@ -40,3 +40,13 @@ def test_python_build_metadata_uses_an_spdx_license_expression():
     assert re.search(r'license\s*=\s*"MIT"', pyproject)
     assert "setuptools>=77" in pyproject
     assert 'license = {text = "MIT"}' not in pyproject
+
+
+def test_current_security_guidance_is_industry_neutral_and_honest():
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8").lower()
+    signing = (ROOT / "docs" / "SIGNING.md").read_text(encoding="utf-8").lower()
+    panel = (ROOT / "docs" / "PANEL.md").read_text(encoding="utf-8").lower()
+
+    assert "medical-device" not in security
+    assert "hospital" not in signing
+    assert "not interviews with real end users" in panel
