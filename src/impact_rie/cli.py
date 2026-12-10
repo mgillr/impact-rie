@@ -16,14 +16,16 @@ from pathlib import Path
 from .advisory import parse_openvex, parse_osv
 from .daemon import PollDaemon
 from .engine import revalidate
-from .model import Advisory, ValidationError, VexStatement
+from .model import Advisory, ValidationError, VexStatement, severity_level
 from .receipt import (
+    EvidenceBundle,
     ReceiptError,
     load_bundle,
     make_bundle,
     save_bundle,
     verify_bundle,
 )
+from .sarif import sarif_report
 from .sbom import load_sbom
 from .watch import WatchService, WatchStore
 
@@ -66,7 +68,12 @@ def _scan(args: argparse.Namespace) -> int:
     advisories = _load_advisories(args.advisories)
     vex = _load_vex(args.vex)
     bundle = make_bundle(releases, advisories, vex)
-    save_bundle(args.out, bundle)
+    if args.format == "sarif":
+        document = sarif_report(bundle.report, bundle.advisories, bundle.receipt.digest())
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    else:
+        save_bundle(args.out, bundle)
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     counts = bundle.report.counts()
     print(f"releases={len(releases)} advisories={len(advisories)} vex={len(vex)}")
@@ -75,9 +82,43 @@ def _scan(args: argparse.Namespace) -> int:
         f"unaffected={counts['unaffected']} unknown={counts['unknown']}"
     )
     print(f"receipt={bundle.receipt.digest()}")
-    print(f"bundle={args.out}")
+    print(f"output={args.out} format={args.format}")
     print(f"elapsed_ms={elapsed_ms:.3f}")
+
+    breaches = _policy_breaches(bundle, args.fail_on)
+    if breaches:
+        print(
+            f"impact: policy breach (--fail-on {args.fail_on}): "
+            f"{len(breaches)} finding(s) [{', '.join(breaches[:5])}]",
+            file=sys.stderr,
+        )
+        return 1
     return 0
+
+
+_SEVERITY_RANK = {"low": 1, "medium": 2, "high": 3, "critical": 4}
+
+
+def _policy_breaches(bundle: EvidenceBundle, fail_on: str) -> list[str]:
+    """Names of findings that breach the requested policy threshold."""
+
+    if fail_on == "none":
+        return []
+    levels = {advisory.advisory_id: severity_level(advisory.severity) for advisory in bundle.advisories}
+    breaches = []
+    for finding in bundle.report.findings:
+        if finding.status == "unaffected":
+            continue
+        name = f"{finding.release_key}:{finding.advisory_id}:{finding.status}"
+        if fail_on == "affected":
+            if finding.status == "affected":
+                breaches.append(name)
+        elif fail_on == "unknown":
+            if finding.status == "unknown":
+                breaches.append(name)
+        elif _SEVERITY_RANK.get(levels.get(finding.advisory_id, "unknown"), 0) >= _SEVERITY_RANK[fail_on]:
+            breaches.append(name)
+    return breaches
 
 
 def _verify(args: argparse.Namespace) -> int:
@@ -178,6 +219,18 @@ def _parser() -> argparse.ArgumentParser:
         type=Fraction,
         default=None,
         help="refuse an SBOM when the share of unidentifiable components exceeds this (e.g. 1/4)",
+    )
+    scan.add_argument(
+        "--format",
+        choices=("bundle", "sarif"),
+        default="bundle",
+        help="write the evidence bundle or a SARIF 2.1.0 report",
+    )
+    scan.add_argument(
+        "--fail-on",
+        choices=("none", "affected", "unknown", "low", "medium", "high", "critical"),
+        default="none",
+        help="exit 1 when a finding breaches this policy threshold (default: never)",
     )
     scan.set_defaults(handler=_scan)
 

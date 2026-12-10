@@ -26,6 +26,32 @@ _ECOSYSTEMS = {
 }
 _VEX_STATUSES = frozenset({"affected", "fixed", "not_affected", "under_investigation"})
 
+SEVERITY_LEVELS = ("unknown", "low", "medium", "high", "critical")
+
+
+def severity_level(severity: Iterable[str]) -> str:
+    """The highest named level, or ``unknown`` when nothing is recognised.
+
+    CVSS vectors are kept verbatim but are not converted to a level: scoring
+    them from a string alone would be a guess.
+    """
+
+    mapping = {
+        "critical": "critical",
+        "high": "high",
+        "low": "low",
+        "medium": "medium",
+        "moderate": "medium",
+    }
+    levels = {
+        mapping[word.strip().lower()]
+        for word in severity
+        if isinstance(word, str) and word.strip().lower() in mapping
+    }
+    if not levels:
+        return "unknown"
+    return max(levels, key=SEVERITY_LEVELS.index)
+
 
 class ValidationError(ValueError):
     """A domain record violates its schema or invariants."""
@@ -243,9 +269,19 @@ class Advisory:
     affected: tuple[AffectedPackage, ...] = ()
     withdrawn: bool = False
     summary: str = ""
+    severity: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _require_text(self.advisory_id, "advisory_id")
+        object.__setattr__(
+            self,
+            "severity",
+            tuple(
+                sorted(
+                    {item.strip() for item in self.severity if isinstance(item, str) and item.strip()}
+                )
+            ),
+        )
         if not self.affected:
             raise ValidationError("an advisory needs at least one affected package")
         if any(not isinstance(item, AffectedPackage) for item in self.affected):
@@ -271,6 +307,7 @@ class Advisory:
             "advisory_id": self.advisory_id,
             "affected": [item.to_dict() for item in self.affected],
             "aliases": list(self.aliases),
+            "severity": list(self.severity),
             "summary": self.summary,
             "withdrawn": self.withdrawn,
         }
@@ -284,6 +321,7 @@ class Advisory:
                 tuple(AffectedPackage.from_dict(item) for item in document["affected"]),
                 bool(document.get("withdrawn", False)),
                 document.get("summary", ""),
+                tuple(document.get("severity", ())),
             )
         except (KeyError, TypeError) as error:
             raise ValidationError(f"malformed advisory: {error}") from error

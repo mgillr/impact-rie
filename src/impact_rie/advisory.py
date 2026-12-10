@@ -115,12 +115,24 @@ def parse_osv(document: Any) -> Advisory:
     if not isinstance(aliases, list):
         raise AdvisoryError("OSV aliases must be a list")
     summary = document.get("summary")
+    severity: list[str] = []
+    raw_severity = document.get("severity")
+    if isinstance(raw_severity, list):
+        for item in raw_severity:
+            if isinstance(item, Mapping) and isinstance(item.get("score"), str):
+                severity.append(item["score"])
+    database_specific = document.get("database_specific")
+    if isinstance(database_specific, Mapping) and isinstance(
+        database_specific.get("severity"), str
+    ):
+        severity.append(database_specific["severity"])
     return Advisory(
         advisory_id,
         tuple(alias for alias in aliases if isinstance(alias, str)),
         tuple(unique),
         bool(document.get("withdrawn")),
         summary if isinstance(summary, str) else "",
+        tuple(severity),
     )
 
 
