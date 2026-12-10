@@ -47,14 +47,14 @@ def test_demo_packages_are_real_pinned_manifests():
     "client",
     ["npm-lodash", "python-django", "java-log4j", "go-xnet"],
 )
-def test_sbom_snapshots_do_not_expose_a_user_workstation_path(client):
+def test_sbom_snapshots_use_stable_source_metadata(client):
     sbom = json.loads(
         (DEMO_ROOT / client / "sbom.json.in").read_text(encoding="utf-8")
     )
     component = sbom.get("metadata", {}).get("component", {})
     assert component.get("name")
-    assert not component["name"].startswith("/Users/")
-    assert not component["name"].startswith("/private/var/folders/")
+    assert component["name"] == client
+    assert component["version"] == "1.0.0"
 
 
 @pytest.mark.parametrize(

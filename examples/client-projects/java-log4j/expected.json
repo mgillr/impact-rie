@@ -4,5 +4,5 @@
   ],
   "cve": "CVE-2021-44228",
   "snapshot": "Live OSV response captured by the pinned GitHub Action workflow.",
-  "workflow_run": 48610544780
+  "workflow_run": 48618769389
 }

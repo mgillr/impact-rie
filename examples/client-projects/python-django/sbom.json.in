@@ -95,10 +95,11 @@
   "metadata": {
     "component": {
       "bom-ref": "8c1e3aeca95d8e49",
-      "name": "/home/runner/work/_temp/impact-client",
-      "type": "file"
+      "name": "python-django",
+      "type": "file",
+      "version": "1.0.0"
     },
-    "timestamp": "2026-12-10T17:57:51Z",
+    "timestamp": "2026-12-10T18:39:37Z",
     "tools": {
       "components": [
         {
@@ -110,7 +111,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:b341fa33-e9de-464c-99c7-2927511be78a",
+  "serialNumber": "urn:uuid:a0ff8053-c572-4b5b-9fb7-273512076dd8",
   "specVersion": "1.7",
   "version": 1
 }

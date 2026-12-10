@@ -55,10 +55,11 @@
   "metadata": {
     "component": {
       "bom-ref": "8c1e3aeca95d8e49",
-      "name": "/home/runner/work/_temp/impact-client",
-      "type": "file"
+      "name": "go-xnet",
+      "type": "file",
+      "version": "1.0.0"
     },
-    "timestamp": "2026-12-10T17:58:55Z",
+    "timestamp": "2026-12-10T18:39:43Z",
     "tools": {
       "components": [
         {
@@ -70,7 +71,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:af3e9a90-413b-460c-bc5d-06d6f1a42e6c",
+  "serialNumber": "urn:uuid:38893086-c212-41e0-b428-00260a942d70",
   "specVersion": "1.7",
   "version": 1
 }

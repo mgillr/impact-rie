@@ -164,10 +164,11 @@
   "metadata": {
     "component": {
       "bom-ref": "8c1e3aeca95d8e49",
-      "name": "/home/runner/work/_temp/impact-client",
-      "type": "file"
+      "name": "npm-lodash",
+      "type": "file",
+      "version": "1.0.0"
     },
-    "timestamp": "2026-12-10T17:57:18Z",
+    "timestamp": "2026-12-10T18:39:33Z",
     "tools": {
       "components": [
         {
@@ -179,7 +180,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:9a5dcce8-d4c1-40a8-bda5-1cbcb909ac99",
+  "serialNumber": "urn:uuid:79991e1d-f83c-414f-bc89-a7034d23413a",
   "specVersion": "1.7",
   "version": 1
 }

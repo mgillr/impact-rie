@@ -131,10 +131,10 @@
           {
             "events": [
               {
-                "introduced": "1.22.0-0"
+                "introduced": "0"
               },
               {
-                "fixed": "1.22.2"
+                "fixed": "1.21.9"
               }
             ],
             "type": "ECOSYSTEM"
@@ -151,10 +151,10 @@
           {
             "events": [
               {
-                "introduced": "0"
+                "introduced": "1.22.0-0"
               },
               {
-                "fixed": "1.21.9"
+                "fixed": "1.22.2"
               }
             ],
             "type": "ECOSYSTEM"

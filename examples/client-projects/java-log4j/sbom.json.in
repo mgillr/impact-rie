@@ -174,10 +174,11 @@
   "metadata": {
     "component": {
       "bom-ref": "8c1e3aeca95d8e49",
-      "name": "/home/runner/work/_temp/impact-client",
-      "type": "file"
+      "name": "java-log4j",
+      "type": "file",
+      "version": "1.0.0"
     },
-    "timestamp": "2026-12-10T17:58:24Z",
+    "timestamp": "2026-12-10T18:39:38Z",
     "tools": {
       "components": [
         {
@@ -189,7 +190,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:41ad33cc-b7dc-4e5c-b1e5-4db388818e94",
+  "serialNumber": "urn:uuid:66abfc1e-75d9-490c-8126-f281e7bcc02f",
   "specVersion": "1.7",
   "version": 1
 }
