@@ -1,0 +1,46 @@
+[
+  {
+    "id": "GHSA-py-django",
+    "aliases": [
+      "CVE-2026-3068"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "django",
+          "ecosystem": "PyPI"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "4.2.2"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "GHSA-py-requests",
+    "aliases": [
+      "CVE-2026-9522"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+        },
+        "versions": [
+          "2.31.0"
+        ]
+      }
+    ]
+  }
+]

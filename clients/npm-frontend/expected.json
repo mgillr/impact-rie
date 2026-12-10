@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "affected": 1,
+    "unaffected": 0,
+    "unknown": 0
+  },
+  "statuses": {
+    "npm-frontend@5.1.0": {
+      "GHSA-npm-angular": "affected"
+    }
+  },
+  "skipped_components": 0
+}

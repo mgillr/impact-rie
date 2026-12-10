@@ -1,0 +1,19 @@
+[
+  {
+    "id": "GHSA-go-lib",
+    "aliases": [
+      "CVE-2026-5247"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "github.com/acme/lib",
+          "ecosystem": "Go"
+        },
+        "versions": [
+          "1.2.3"
+        ]
+      }
+    ]
+  }
+]

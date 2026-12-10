@@ -1,0 +1,19 @@
+[
+  {
+    "id": "GHSA-cont-flask",
+    "aliases": [
+      "CVE-2026-8058"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+        },
+        "versions": [
+          "3.0.0"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "affected": 0,
+    "unaffected": 1,
+    "unknown": 0
+  },
+  "statuses": {
+    "container-app@1.0.0": {
+      "GHSA-cont-flask": "unaffected"
+    }
+  },
+  "skipped_components": 1
+}

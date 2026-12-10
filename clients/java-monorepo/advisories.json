@@ -1,0 +1,29 @@
+[
+  {
+    "id": "GHSA-java-log4j",
+    "aliases": [
+      "CVE-2026-6913"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "org.apache.logging.log4j:log4j-core",
+          "ecosystem": "Maven"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "2.15.0"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

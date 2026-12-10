@@ -1,0 +1,34 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "go-service",
+  "documentNamespace": "https://example.test/go-service-1",
+  "documentDescribes": [
+    "SPDXRef-App"
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-App",
+      "name": "go-service",
+      "versionInfo": "2.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Lib",
+      "name": "github.com/acme/lib",
+      "versionInfo": "1.2.3",
+      "externalRefs": [
+        {
+          "referenceType": "purl",
+          "referenceLocator": "pkg:golang/github.com/acme/lib@1.2.3"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-Lib",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-App"
+    }
+  ]
+}

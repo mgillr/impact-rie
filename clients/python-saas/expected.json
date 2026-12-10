@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "affected": 2,
+    "unaffected": 0,
+    "unknown": 0
+  },
+  "statuses": {
+    "python-saas@1.0.0": {
+      "GHSA-py-django": "affected",
+      "GHSA-py-requests": "affected"
+    }
+  },
+  "skipped_components": 0
+}

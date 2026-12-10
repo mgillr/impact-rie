@@ -1,0 +1,19 @@
+[
+  {
+    "id": "GHSA-npm-angular",
+    "aliases": [
+      "CVE-2026-7553"
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "@angular/core",
+          "ecosystem": "npm"
+        },
+        "versions": [
+          "1.0.0"
+        ]
+      }
+    ]
+  }
+]

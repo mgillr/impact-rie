@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "affected": 1,
+    "unaffected": 0,
+    "unknown": 0
+  },
+  "statuses": {
+    "go-service@2.0.0": {
+      "GHSA-go-lib": "affected"
+    }
+  },
+  "skipped_components": 0
+}
