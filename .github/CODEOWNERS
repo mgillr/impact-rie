@@ -1,0 +1,6 @@
+# Default owner for everything in the repository.
+* @mgillr
+
+# The verification contract and its evidence surface need the owner.
+/proofline.json @mgillr
+/conformance/ @mgillr

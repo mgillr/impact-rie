@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report (private)
+    url: https://github.com/mgillr/impact-rie/security/advisories/new
+    about: Please report vulnerabilities privately, never in a public issue.
+  - name: Documentation
+    url: https://github.com/mgillr/impact-rie/blob/main/docs/README.md
+    about: Read the documentation index before opening a question.
