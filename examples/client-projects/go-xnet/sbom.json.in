@@ -1,0 +1,76 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:golang/golang.org/x/net@v0.7.0?package-id=eb45fdfd9d93a538",
+      "cpe": "cpe:2.3:a:golang:networking:v0.7.0:*:*:*:*:go:*:*",
+      "name": "golang.org/x/net",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "go-module-file-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "go"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "go-module"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "go-module-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:golang:net:v0.7.0:*:*:*:*:go:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/go.mod"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/net@v0.7.0",
+      "type": "library",
+      "version": "v0.7.0"
+    },
+    {
+      "bom-ref": "3fc5a8d3d86e9790",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "335a6427fd3f3a6a14d069d85aa9f75d874351f4"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "ccfa1c56267ad05d1deefd32a9854f92890bf4ed2b7737cd7f370ce289ce867b"
+        }
+      ],
+      "name": "/go.mod",
+      "type": "file"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "8c1e3aeca95d8e49",
+      "name": "/home/runner/work/_temp/impact-client",
+      "type": "file"
+    },
+    "timestamp": "2026-12-10T17:58:55Z",
+    "tools": {
+      "components": [
+        {
+          "author": "anchore",
+          "name": "syft",
+          "type": "application",
+          "version": "1.57.2"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:af3e9a90-413b-460c-bc5d-06d6f1a42e6c",
+  "specVersion": "1.7",
+  "version": 1
+}

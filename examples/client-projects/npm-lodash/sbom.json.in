@@ -1,0 +1,185 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:npm/impact-rie-lodash-cve-demo@1.0.0?package-id=98bd4cce8bb6f718",
+      "cpe": "cpe:2.3:a:impact-rie-lodash-cve-demo:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*",
+      "name": "impact-rie-lodash-cve-demo",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-lodash-cve-demo:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash_cve_demo:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash_cve_demo:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-lodash-cve:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-lodash-cve:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash_cve:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash_cve:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-lodash:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-lodash:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_lodash:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact:impact-rie-lodash-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact:impact_rie_lodash_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ],
+      "purl": "pkg:npm/impact-rie-lodash-cve-demo@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:npm/lodash@4.17.20?package-id=ece3658907628a6b",
+      "cpe": "cpe:2.3:a:lodash:lodash:4.17.20:*:*:*:*:node.js:*:*",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "lodash",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "javascript-lock-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "javascript"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "npm"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "javascript-npm-package-lock-entry"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/package-lock.json"
+        }
+      ],
+      "purl": "pkg:npm/lodash@4.17.20",
+      "type": "library",
+      "version": "4.17.20"
+    },
+    {
+      "bom-ref": "fd71c2238fc07657",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "7ea362911a987b36ceac958c9b47cdacb10b28a8"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "aa4a8da1593da1ad92befe251f3408be99f6b54b8aaa67e1c2cd51e31f82b306"
+        }
+      ],
+      "name": "/package-lock.json",
+      "type": "file"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:npm/lodash@4.17.20?package-id=ece3658907628a6b"
+      ],
+      "ref": "pkg:npm/impact-rie-lodash-cve-demo@1.0.0?package-id=98bd4cce8bb6f718"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "8c1e3aeca95d8e49",
+      "name": "/home/runner/work/_temp/impact-client",
+      "type": "file"
+    },
+    "timestamp": "2026-12-10T17:57:18Z",
+    "tools": {
+      "components": [
+        {
+          "author": "anchore",
+          "name": "syft",
+          "type": "application",
+          "version": "1.57.2"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:9a5dcce8-d4c1-40a8-bda5-1cbcb909ac99",
+  "specVersion": "1.7",
+  "version": 1
+}

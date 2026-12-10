@@ -16,5 +16,7 @@ OSV data, and checks for a known CVE alias.
 
 These versions are deliberately vulnerable test inputs. Do not copy them into
 production manifests. The committed unit-test corpus remains deterministic;
-the manual workflow is a live integration test and can change as OSV updates.
+the `*.json.in` SBOM/advisory snapshots were captured from successful workflow
+runs and are replayed offline by tests. The manual workflow is a live integration
+test and can change as OSV updates.
 `docs/CLIENTS.md` distinguishes the fixture evidence from real customer usage.

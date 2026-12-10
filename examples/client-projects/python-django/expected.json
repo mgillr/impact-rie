@@ -1,0 +1,9 @@
+{
+  "affected_advisory_ids": [
+    "GHSA-h8gc-pgj2-vjm3",
+    "PYSEC-2023-226"
+  ],
+  "cve": "CVE-2023-43665",
+  "snapshot": "Live OSV response captured by the pinned GitHub Action workflow.",
+  "workflow_run": 48610437469
+}

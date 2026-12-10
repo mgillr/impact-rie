@@ -1,0 +1,195 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:maven/example.org/impact-rie-log4j-cve-demo@1.0.0?package-id=27e965959687af2e",
+      "cpe": "cpe:2.3:a:impact-rie-log4j-cve-demo:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*",
+      "name": "impact-rie-log4j-cve-demo",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "java-pom-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "java"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "java-archive"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "java-archive"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-log4j-cve-demo:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j_cve_demo:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j_cve_demo:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-log4j-cve:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-log4j-cve:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j_cve:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j_cve:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-log4j:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie-log4j:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie_log4j:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact-rie:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact_rie:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact:impact-rie-log4j-cve-demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:impact:impact_rie_log4j_cve_demo:1.0.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/pom.xml"
+        }
+      ],
+      "purl": "pkg:maven/example.org/impact-rie-log4j-cve-demo@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1?package-id=be8e187f9921950a",
+      "cpe": "cpe:2.3:a:apache:log4j-core:2.14.1:*:*:*:*:*:*:*",
+      "group": "org.apache.logging.log4j",
+      "name": "log4j-core",
+      "properties": [
+        {
+          "name": "syft:package:foundBy",
+          "value": "java-pom-cataloger"
+        },
+        {
+          "name": "syft:package:language",
+          "value": "java"
+        },
+        {
+          "name": "syft:package:type",
+          "value": "java-archive"
+        },
+        {
+          "name": "syft:package:metadataType",
+          "value": "java-archive"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:apache:log4j_core:2.14.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:apache:log4j:2.14.1:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:location:0:path",
+          "value": "/pom.xml"
+        },
+        {
+          "name": "syft:metadata:-:artifactID",
+          "value": "log4j-core"
+        },
+        {
+          "name": "syft:metadata:-:groupID",
+          "value": "org.apache.logging.log4j"
+        }
+      ],
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "type": "library",
+      "version": "2.14.1"
+    },
+    {
+      "bom-ref": "0328106cb52bb1b0",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "dba8e822035f282bb70acdc3d69e1a35d8739785"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "1840037a7a27157f3d13dc60dda0c084b43ae26660c650e12b5f73b0ee8d2d84"
+        }
+      ],
+      "name": "/pom.xml",
+      "type": "file"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1?package-id=be8e187f9921950a"
+      ],
+      "ref": "pkg:maven/example.org/impact-rie-log4j-cve-demo@1.0.0?package-id=27e965959687af2e"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "8c1e3aeca95d8e49",
+      "name": "/home/runner/work/_temp/impact-client",
+      "type": "file"
+    },
+    "timestamp": "2026-12-10T17:58:24Z",
+    "tools": {
+      "components": [
+        {
+          "author": "anchore",
+          "name": "syft",
+          "type": "application",
+          "version": "1.57.2"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:41ad33cc-b7dc-4e5c-b1e5-4db388818e94",
+  "specVersion": "1.7",
+  "version": 1
+}

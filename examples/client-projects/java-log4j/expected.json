@@ -1,0 +1,8 @@
+{
+  "affected_advisory_ids": [
+    "GHSA-jfh8-c2jp-5v3q"
+  ],
+  "cve": "CVE-2021-44228",
+  "snapshot": "Live OSV response captured by the pinned GitHub Action workflow.",
+  "workflow_run": 48610544780
+}

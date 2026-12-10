@@ -44,4 +44,6 @@ OSV through `impact-rie`, and verifies an expected real CVE alias is classified 
 
 These are deliberately vulnerable demo inputs, not recommended dependencies. They are
 stored as `*.in` templates so the main repository's own source SBOM does not include them.
-The workflow is a same-repository integration test; it is not customer validation.
+The `sbom.json.in` and `advisories.json.in` snapshots were captured from passing workflow
+runs and replayed offline by `tests/test_client_cve_demos.py`. The workflow is a
+same-repository integration test; it is not customer validation.

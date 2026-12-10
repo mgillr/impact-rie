@@ -5,6 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from impact_rie.advisory import parse_osv
+from impact_rie.engine import impact
+from impact_rie.receipt import make_bundle, verify_bundle
+from impact_rie.sbom import parse_sbom
+
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_ROOT = ROOT / "examples" / "client-projects"
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -28,6 +33,44 @@ def test_demo_packages_are_real_pinned_manifests():
     assert "<artifactId>log4j-core</artifactId>" in pom
     assert "<version>2.14.1</version>" in pom
     assert "golang.org/x/net v0.7.0" in go_mod
+
+
+@pytest.mark.parametrize(
+    "client",
+    ["npm-lodash", "python-django", "java-log4j", "go-xnet"],
+)
+def test_captured_syft_and_osv_snapshots_reproduce_real_cve_findings(client):
+    directory = DEMO_ROOT / client
+    sbom = json.loads((directory / "sbom.json.in").read_text(encoding="utf-8"))
+    raw_advisories = json.loads(
+        (directory / "advisories.json.in").read_text(encoding="utf-8")
+    )
+    expected = json.loads(
+        (directory / "expected.json").read_text(encoding="utf-8")
+    )
+    records = (
+        raw_advisories.get("vulns", [])
+        if isinstance(raw_advisories, dict)
+        else raw_advisories
+    )
+    release = parse_sbom(sbom).release
+    advisories = tuple(parse_osv(record) for record in records)
+
+    report = impact([release], advisories)
+    findings = {
+        advisory_id: report.status(release.key, advisory_id)
+        for advisory_id in expected["affected_advisory_ids"]
+    }
+    assert findings == {
+        advisory_id: "affected"
+        for advisory_id in expected["affected_advisory_ids"]
+    }
+
+    bundle = make_bundle([release], advisories)
+    assert verify_bundle(bundle)
+    assert affected_advisories(bundle.to_dict(), expected["cve"]) == tuple(
+        expected["affected_advisory_ids"]
+    )
 
 
 def test_live_cve_checker_accepts_affected_alias_and_rejects_missing_or_unknown():
