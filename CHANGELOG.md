@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes are recorded here. This project follows semantic versioning for its CLI and receipt schemas.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-10
+
+### Added
+
+- Canonical domain records, purl subset, canonical JSON and SHA-256 commitments.
+- CycloneDX and SPDX 2.3 JSON ingestion with explicit skipped components and nested component walking.
+- OSV and OpenVEX ingestion, conservative version matching, and an affected/unaffected/unknown status algebra.
+- Cone revalidation with a test-proved equality to full recomputation.
+- Evidence bundles, re-executable receipts and Ed25519-signed receipts.
+- Durable SQLite operation and watch stores, asynchronous HTTP exchange, and a bounded OSV polling daemon.
+- Multi-site inventory, OSV snapshots with transitive alias resolution, remediation plans with non-merging CI payloads.
+- CLI commands: `scan`, `verify`, `diff`, `watch`, `receipts`.
+- Proofline-gated implementation tasks I01-I06, J01-J04, K01-K04, L01-L06.
+
+### Known limitations
+
+- Exactness is proved in real arithmetic; float64 agreement is measured, not bitwise guaranteed.
+- No privacy mechanism, tenant isolation, or hosted service.
+- Matching is by package identity and version; it does not establish exploitability.
+- The product and market claims remain hypotheses until real user evidence exists.
