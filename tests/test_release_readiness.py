@@ -15,7 +15,7 @@ def test_public_release_docs_are_current_and_pyPI_is_explicitly_gated():
 
     assert "your-org/impact-rie" not in github
     assert "currently private" not in github.lower()
-    assert "mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626" in github
+    assert "mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366" in github
     assert "PyPI publication is not yet authorized" in release
     assert "independent end users" in release
     assert "not unique-CVE counts" in changelog

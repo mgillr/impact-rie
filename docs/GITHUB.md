@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Pinned to the action commit that passed the private GitHub smoke workflow.
-      - uses: mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626
+      # Pinned to the action commit exercised by the remote-reference smoke workflow.
+      - uses: mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366
         with:
           fail-on: affected
           upload-sarif: "false"

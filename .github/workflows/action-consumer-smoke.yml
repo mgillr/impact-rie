@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run the pinned remote Action
-        uses: mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626
+        uses: mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366
         with:
           fail-on: none
           upload-sarif: "false"

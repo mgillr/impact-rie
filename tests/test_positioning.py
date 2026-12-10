@@ -35,6 +35,9 @@ def test_readme_describes_an_industry_neutral_use_case():
     assert "where it fits" in text
     assert "software and model supply chains" in text
     assert "existing sbom and advisory feed" in text
+    assert "case study" in text
+    assert "cve-2021-23337" in text
+    assert "not a customer case" in text
 
 
 def test_comparison_names_real_tools_and_stays_qualified():

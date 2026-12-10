@@ -84,7 +84,7 @@ def test_user_guidance_is_current_and_actionable():
         github,
     )
     assert release_ref
-    assert release_ref.group(1) == "ed1091f2449ad47de36a7c8e735c99e333fdd626"
+    assert release_ref.group(1) == "d1b1bd1819f821eea7cdaac4d4dc7724d5afb366"
     assert "current Python environment" in generate
     assert "lockfile parser" in generate
     assert "Syft" in readme
@@ -105,9 +105,23 @@ def test_remote_action_smoke_uses_the_same_immutable_consumer_reference():
     ).read_text(encoding="utf-8")
     assert "workflow_dispatch:" in smoke
     assert (
-        "uses: mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626"
+        "uses: mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366"
         in smoke
     )
     assert "sbom:" not in smoke
     assert 'upload-sarif: "false"' in smoke
     assert "contents: read" in smoke
+
+
+def test_client_cve_workflow_pins_the_action_and_names_real_advisories():
+    smoke = (
+        ROOT / ".github" / "workflows" / "client-cve-smoke.yml"
+    ).read_text(encoding="utf-8")
+    assert "uses: mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366" in smoke
+    for cve in (
+        "CVE-2021-23337",
+        "CVE-2023-43665",
+        "CVE-2021-44228",
+        "CVE-2023-3978",
+    ):
+        assert cve in smoke

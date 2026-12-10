@@ -2,78 +2,110 @@
 
 Withdrawal-aware impact revalidation and replayable evidence for software and model supply chains.
 
-`impact` is a single-run, offline CLI: give it SBOMs, advisories and VEX evidence, and it
-reports which product releases are **affected**, **unaffected with evidence**, or **unknown**
-for every advisory. When an advisory is withdrawn or a VEX claim changes, it recomputes only
-the affected cone and emits a receipt recording exactly what was revalidated and what was
-reused. A verifier re-executes the receipt from the bundled inputs.
+`impact-rie` answers a narrow question: **when an advisory, VEX claim, or inventory changes, which releases need to be reconsidered, and what evidence supports the result?**
 
-It does not claim that a product is secure, that a VEX claim is honest, or that an SBOM is
-complete.
+It starts from an existing SBOM and advisory feed, plus optional VEX evidence. It classifies matching release/advisory pairs as **affected**, **unknown**, or **unaffected with evidence**. When evidence changes, it recomputes the affected cone and emits a receipt that another user can re-execute.
 
-## Non-claims
+It complements vulnerability scanners and portfolio systems. It does not replace component discovery, vulnerability research, or a supplier's security judgment.
 
-- The CLI does not inspect source trees or discover vulnerabilities. The GitHub Action can
-  invoke Syft to inventory supported manifests; advisory data comes from OSV.
-- It does not prove that a signed statistic is honest, that an SBOM is complete, or that a VEX claim is correct.
-- It does not provide privacy, secure aggregation or certified erasure.
-- It does not make arbitrary neural-network training exactly retractable.
-- There is no hosted, multi-tenant service; the paid always-on layer is a plan, not a product.
-- It does not establish operational safety, regulatory compliance or business outcomes for any domain.
+## Try it locally
 
-## Where it fits
-
-When a dependency, advisory or VEX claim changes, teams may need to know which releases,
-deployments or sites require revalidation and what evidence was reused. `impact-rie` works
-from an existing SBOM and advisory feed, computes the affected cone, and records a result
-that another party can re-execute. It complements vulnerability scanners and portfolio
-systems; it does not replace their component discovery or advisory coverage.
-
-## Quickstart
+The included demo is a small, **illustrative** withdrawal scenario, not a real CVE:
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e .
-bash examples/quickstart/run.sh
+uv sync --locked
+uv run bash examples/quickstart/run.sh
 ```
 
-`run.sh` scans a release, withdraws its advisory, shows the revalidated cone and verifies the
-receipt:
+If you prefer pip, clone the repository, create/activate a virtual environment,
+then run `pip install -e .` before the demo. This is a source install; the package
+is not yet published on PyPI.
+
+It scans a release, withdraws a sample advisory, shows the revalidated cone, and verifies the receipt. Expected output includes:
 
 ```text
 affected=1 unaffected=0 unknown=0
-advisory GHSA-quickstart-1
 revalidated=1
 reused=0
 VERIFIED receipt=...
 ```
 
-The inputs (`sbom.json`, `advisories.json`, `withdrawn.json`) are in `examples/quickstart/`.
-`scan` reports `affected`, `unaffected` and `unknown` per release; `diff` revalidates only the
-changed cone and refuses a result that differs from full re-execution; `verify` re-executes the
-bundle instead of trusting its hash.
-
-For a Python environment that is already installed: `impact sbom --installed --out sbom.json`,
-then `impact fetch-osv --sbom sbom.json --out advisories.json`, then
-`impact scan --sbom sbom.json --advisories advisories.json --out bundle.json`.
-`--installed` inventories the active Python environment, not a project lockfile or shipped
-artifact. For repository source, use a native SBOM generator such as Syft, or omit the `sbom`
-input in the GitHub Action and let it generate one from the checked-out workspace. See
-[`docs/GITHUB.md`](docs/GITHUB.md) for the workflow and its limits.
-
-`scan` is report-only by default; pass `--fail-on affected` (or a severity) to make it exit 1 on
-a policy breach. The GitHub Action defaults to `affected`.
-
-## Status
-
-Research prototype with a complete offline CLI path: domain model, SBOM/advisory/VEX
-ingestion, impact classification, cone revalidation, receipts and real-corpus CLI tests. See
-`docs/CLI.md` for measured latency and limits. No always-on hosted service exists yet.
-
-## Development
+For your own Python environment:
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -e '.[dev]'
-.venv/bin/pytest
+impact sbom --installed --out sbom.json
+impact fetch-osv --sbom sbom.json --out advisories.json
+impact scan --sbom sbom.json --advisories advisories.json --out bundle.json
+impact verify bundle.json
+```
+
+`impact sbom --installed` inventories the **active Python environment**, not a project lockfile or shipped artifact. For other ecosystems, generate a CycloneDX or SPDX SBOM with Syft or your existing build tooling. The GitHub Action can generate a source SBOM automatically.
+
+## Use it in GitHub Actions
+
+Add checkout first, then use the Action without an `sbom` input. It will generate a CycloneDX SBOM from the checked-out repository, query OSV, run the policy, and upload an evidence artifact:
+
+```yaml
+name: impact
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: mgillr/impact-rie@d1b1bd1819f821eea7cdaac4d4dc7724d5afb366
+        with:
+          fail-on: affected
+          # Avoid SARIF uploads on pull requests; fork tokens cannot write them.
+          upload-sarif: ${{ github.event.repository.private == false && github.event_name != 'pull_request' }}
+```
+
+The reference is pinned to a full commit SHA. To use your own SBOM, set `sbom: path/to/sbom.json`. SARIF upload requires `security-events: write` and a repository where code scanning is available. The evidence artifact contains the SBOM, advisory data, SARIF, bundle, and scan log; treat it as repository metadata.
+
+See [`docs/GITHUB.md`](docs/GITHUB.md) for permissions, fork behavior, scheduled monitoring, and the trust boundary.
+
+## Case study: reproducible CVE demo (not a customer case)
+
+The `npm-lodash` demo uses a package manifest with lodash **4.17.20**. The pinned Syft Action creates its SBOM; a live OSV query returns the advisory for **CVE-2021-23337** along with other lodash advisories. The scan classifies the vulnerable package as affected, applies the policy, and produces a receipt that verifies. The run also reports one unidentifiable `package-lock.json` file component as skipped; that is visible evidence, not silently discarded package data.
+
+The captured SBOM and OSV snapshots are under [`examples/client-projects/npm-lodash/`](examples/client-projects/npm-lodash/). The manual [`client-cve-smoke` workflow](.github/workflows/client-cve-smoke.yml) repeats the live path for npm/lodash, Python/Django, Maven/Log4j, or Go/x/net. These are deliberately vulnerable demo inputs, not customer deployments or recommended dependencies.
+
+## Where it fits
+
+Common use cases:
+
+- **Release maintenance:** identify which product releases may be affected when an advisory is corrected or withdrawn.
+- **Supplier evidence review:** combine an SBOM with VEX claims while keeping supplier assertions explicit.
+- **Multiple products or sites:** revalidate the changed cone instead of rebuilding every result from scratch.
+- **CI policy gates:** fail a run on affected or unknown findings and retain the evidence bundle for review.
+
+## Non-claims
+
+- A receipt proves that the bundled, normalized inputs reproduce the recorded computation. It does not prove that the SBOM is complete, the OSV feed is correct, or a VEX claim is honest.
+- Findings and counts are **per advisory record**, not per unique CVE. One CVE may have several GHSA, PYSEC, or GO records; aliases are retained for traceability.
+- No finding is not automatically an `unaffected` verdict. `unaffected` requires explicit evidence such as a withdrawal or applicable VEX claim.
+- SBOM generation inventories supported source manifests; it does not prove the contents of a deployed artifact or discover vulnerabilities beyond the advisory sources queried.
+- No hosted, multi-tenant service or commercial SLA is currently provided. No safety, regulatory, or business outcome is established.
+- PyPI publication is intentionally deferred until independent end users confirm the product's value and install/use path.
+
+## Project status and contribution
+
+This is an early-stage open-source CLI and GitHub Action. It has local conformance/client suites and same-repository GitHub workflow tests, but no independently owned customer-repository validation or real user-demand evidence yet. Do not treat simulated review panels as customer interviews.
+
+The project is MIT-licensed. See [`LICENSE`](LICENSE), [`CONTRIBUTING.md`](CONTRIBUTING.md), and [`SUPPORT.md`](SUPPORT.md). For the design, comparison with adjacent tools, and measured limits, see [`docs/README.md`](docs/README.md).
+
+Development:
+
+```bash
+uv sync --locked --all-extras
+uv run pytest
 ```
