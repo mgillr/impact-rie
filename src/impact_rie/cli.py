@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .advisory import parse_openvex, parse_osv
 from .conformance import run_corpus
+from .generate import sbom_from_installed, sbom_from_requirements
 from .feeds import (
     FeedError,
     fetch_osv_snapshot,
@@ -271,6 +272,20 @@ def _plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _sbom(args: argparse.Namespace) -> int:
+    if args.installed:
+        document, skipped = sbom_from_installed(), ()
+    else:
+        document, skipped = sbom_from_requirements(args.requirements)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    print(
+        f"components={len(document['components'])} skipped={len(skipped)} "
+        f"output={args.out}"
+    )
+    return 0
+
+
 def _conformance(args: argparse.Namespace) -> int:
     results = run_corpus(args.corpus)
     failed = [result for result in results if not result.passed]
@@ -349,6 +364,15 @@ def _parser() -> argparse.ArgumentParser:
     fetch.add_argument("--endpoint", default="https://api.osv.dev/v1/query")
     fetch.add_argument("--now", help="ISO timestamp used for cache age and snapshot metadata")
     fetch.set_defaults(handler=_fetch_osv)
+
+    sbom = commands.add_parser(
+        "sbom", help="generate a CycloneDX SBOM from pinned requirements or the environment"
+    )
+    source = sbom.add_mutually_exclusive_group(required=True)
+    source.add_argument("--requirements", type=Path)
+    source.add_argument("--installed", action="store_true")
+    sbom.add_argument("--out", type=Path, default=Path("sbom.json"))
+    sbom.set_defaults(handler=_sbom)
 
     plan = commands.add_parser(
         "plan", help="write a remediation plan, workflow payload and PR body (never merges)"
