@@ -3179,6 +3179,7 @@
           ".github/workflows/client-cve-smoke.yml",
           ".gitleaksignore",
           "CHANGELOG.md",
+          "README.md",
           "action.yml",
           "docs/CLIENTS.md",
           "docs/GITHUB.md",
@@ -3189,8 +3190,10 @@
           "examples/client-projects/python-django/sbom.json.in",
           "pyproject.toml",
           "scripts/release_package_smoke.py",
+          "src/impact_rie/cli.py",
           "tests/test_action_onboarding.py",
           "tests/test_client_cve_demos.py",
+          "tests/test_positioning.py",
           "tests/test_project_metadata.py",
           "tests/test_release_readiness.py",
           "uv.lock"
