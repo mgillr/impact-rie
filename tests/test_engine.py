@@ -60,6 +60,37 @@ def test_conservative_version_comparison():
     assert compare_versions("2024.1", "2024.01") == 0
 
 
+def test_go_semver_prefix_matches_osv_fixed_ranges():
+    assert compare_versions("v0.7.0", "0.13.0") is None
+    assert compare_versions("v0.7.0", "0.13.0", ecosystem="Go") == -1
+    assert compare_versions("v0.17.0", "0.17.0", ecosystem="Go") == 0
+    assert compare_versions("v0.17.0-rc1", "0.17.0", ecosystem="Go") is None
+
+    affected = AffectedPackage(
+        "Go",
+        "golang.org/x/net",
+        ranges=(VersionRange("0", fixed="0.13.0"),),
+    )
+    assert matches_affected(
+        purl(
+            name="x/net",
+            version="v0.7.0",
+            purl_type="golang",
+            namespace="golang.org",
+        ),
+        affected,
+    ) is True
+    assert matches_affected(
+        purl(
+            name="x/net",
+            version="v0.13.0",
+            purl_type="golang",
+            namespace="golang.org",
+        ),
+        affected,
+    ) is False
+
+
 def test_affected_matching_is_conservative():
     affected = AffectedPackage("PyPI", "Django", ranges=(VersionRange("0", fixed="4.2.2"),))
     assert matches_affected(purl(version="4.2.1"), affected) is True

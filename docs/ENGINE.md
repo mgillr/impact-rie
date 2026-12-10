@@ -17,7 +17,7 @@ A relevant VEX statement is also honoured when the installed version lies outsid
 ## Conservative matching
 
 - Exact membership in OSV `versions` is certain.
-- Numeric dotted versions are compared by integer segments, with missing segments treated as zero.
+- Numeric dotted versions are compared by integer segments, with missing segments treated as zero. For Go only, a single leading `v` is ignored for this comparison.
 - Anything else (pre-release suffixes, epochs, distro revisions) returns `unknown`.
 - Ecosystems are compared case-insensitively; an unmapped purl type or unknown advisory ecosystem yields `unknown` when the package name matches, never a guessed match.
 - PyPI names are normalised for case and `-_.` separators; other ecosystems compare exactly.

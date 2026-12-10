@@ -39,9 +39,14 @@ class EngineError(ValidationError):
     """Inputs violate the engine's determinism contract."""
 
 
-def compare_versions(left: str, right: str) -> int | None:
+def compare_versions(
+    left: str, right: str, ecosystem: str | None = None
+) -> int | None:
     """Compare numeric dotted versions, or return None when not defensible."""
 
+    if ecosystem is not None and ecosystem.lower() == "go":
+        left = left.removeprefix("v")
+        right = right.removeprefix("v")
     if not (_NUMERIC_VERSION.fullmatch(left) and _NUMERIC_VERSION.fullmatch(right)):
         return None
     a = [int(part) for part in left.split(".")]
@@ -72,18 +77,20 @@ def _names_match(purl: Purl, affected: AffectedPackage) -> bool:
     return name == affected.name
 
 
-def _version_in_range(version: str, version_range: VersionRange) -> bool | None:
+def _version_in_range(
+    version: str, version_range: VersionRange, ecosystem: str
+) -> bool | None:
     if version_range.introduced is not None:
-        order = compare_versions(version, version_range.introduced)
+        order = compare_versions(version, version_range.introduced, ecosystem)
         if order is None:
             return None
         if order < 0:
             return False
     if version_range.fixed is not None:
-        order = compare_versions(version, version_range.fixed)
+        order = compare_versions(version, version_range.fixed, ecosystem)
         return None if order is None else order < 0
     if version_range.last_affected is not None:
-        order = compare_versions(version, version_range.last_affected)
+        order = compare_versions(version, version_range.last_affected, ecosystem)
         return None if order is None else order <= 0
     return True
 
@@ -102,7 +109,10 @@ def matches_affected(component: Purl, affected: AffectedPackage) -> bool | None:
         return False
     if component.version in affected.versions:
         return True
-    outcomes = [_version_in_range(component.version, item) for item in affected.ranges]
+    outcomes = [
+        _version_in_range(component.version, item, ecosystem)
+        for item in affected.ranges
+    ]
     if any(outcome is True for outcome in outcomes):
         return True
     if any(outcome is None for outcome in outcomes):
