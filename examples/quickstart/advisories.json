@@ -1,0 +1,36 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-quickstart-1",
+      "aliases": [
+        "CVE-2026-0001",
+        "CVE-2026-0002"
+      ],
+      "summary": "Demonstration advisory: django before 4.2.2 carries the quickstart flaw.",
+      "database_specific": {
+        "severity": "HIGH"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "django",
+            "ecosystem": "PyPI"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "4.2.2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -22,14 +22,33 @@ retained receipts and organisation-wide evidence.
 ## Quickstart
 
 ```bash
-impact scan --sbom sbom.json --advisories osv.json --vex vendor.openvex.json --out bundle.json
-impact verify bundle.json
-impact diff bundle-before.json bundle.json
+python -m venv .venv && . .venv/bin/activate
+pip install -e .
+bash examples/quickstart/run.sh
 ```
 
-`scan` reports `affected`, `unaffected` and `unknown` per release. `verify` re-executes the
-bundle instead of trusting its hash. `diff` revalidates only the changed cone and refuses a
-result that differs from full re-execution.
+`run.sh` scans a release, withdraws its advisory, shows the revalidated cone and verifies the
+receipt:
+
+```text
+affected=1 unaffected=0 unknown=0
+advisory GHSA-quickstart-1
+revalidated=1
+reused=0
+VERIFIED receipt=...
+```
+
+The inputs (`sbom.json`, `advisories.json`, `withdrawn.json`) are in `examples/quickstart/`.
+`scan` reports `affected`, `unaffected` and `unknown` per release; `diff` revalidates only the
+changed cone and refuses a result that differs from full re-execution; `verify` re-executes the
+bundle instead of trusting its hash.
+
+For your own project: `impact sbom --installed --out sbom.json`, then
+`impact fetch-osv --sbom sbom.json --out advisories.json`, then
+`impact scan --sbom sbom.json --advisories advisories.json --out bundle.json`.
+
+`scan` is report-only by default; pass `--fail-on affected` (or a severity) to make it exit 1 on
+a policy breach. The GitHub Action defaults to `affected`.
 
 ## Status
 

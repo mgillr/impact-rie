@@ -397,8 +397,20 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.handler(args)
-    except (ValidationError, OSError, json.JSONDecodeError) as error:
+    except OSError as error:
         print(f"impact: error: {error}", file=sys.stderr)
+        print(
+            "hint: generate inputs with `impact sbom` and `impact fetch-osv`.",
+            file=sys.stderr,
+        )
+        return 1
+    except (ValidationError, json.JSONDecodeError) as error:
+        print(f"impact: error: {error}", file=sys.stderr)
+        if "cannot read" in str(error):
+            print(
+                "hint: generate inputs with `impact sbom` and `impact fetch-osv`.",
+                file=sys.stderr,
+            )
         return 1
 
 

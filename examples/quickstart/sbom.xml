@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" version="1">
+  <metadata>
+    <component type="application" bom-ref="app">
+      <name>quickstart-app</name>
+      <version>9.9.0</version>
+    </component>
+  </metadata>
+  <components>
+    <component type="library">
+      <name>django</name>
+      <version>4.2.1</version>
+      <purl>pkg:pypi/django@4.2.1</purl>
+    </component>
+    <component type="library">
+      <name>flask</name>
+      <version>3.0.0</version>
+      <purl>pkg:pypi/flask@3.0.0</purl>
+    </component>
+  </components>
+</bom>
