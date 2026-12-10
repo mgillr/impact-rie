@@ -1,6 +1,6 @@
 # impact-rie
 
-Revocation impact for regulated software and model interoperability scopes.
+Withdrawal-aware impact revalidation and receipts for software and model interoperability scopes.
 
 `impact` is a single-run, offline CLI: give it SBOMs, advisories and VEX evidence, and it
 reports which product releases are **affected**, **unaffected with evidence**, or **unknown**
@@ -10,6 +10,16 @@ reused. A verifier re-executes the receipt from the bundled inputs.
 
 It does not claim that a product is secure, that a VEX claim is honest, or that an SBOM is
 complete.
+
+## Non-claims
+
+- It is not a vulnerability scanner and does not discover components or advisories.
+- It does not prove that a signed statistic is honest, that an SBOM is complete, or that a VEX claim is correct.
+- It does not provide privacy, secure aggregation or certified erasure.
+- It does not make arbitrary neural-network training exactly retractable.
+- There is no hosted, multi-tenant service; the paid always-on layer is a plan, not a product.
+- No clinical efficacy or patient benefit is established.
+- The overall composition’s scientific priority is unverified.
 
 ## Why regulated scopes
 
