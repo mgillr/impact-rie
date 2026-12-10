@@ -26,7 +26,14 @@ from .feeds import (
 )
 from .daemon import PollDaemon
 from .engine import revalidate
-from .model import Advisory, ValidationError, VexStatement, severity_level
+from .model import (
+    Advisory,
+    ValidationError,
+    VexStatement,
+    canonical_json,
+    severity_level,
+)
+from .remediation import plan_remediation
 from .receipt import (
     EvidenceBundle,
     ReceiptError,
@@ -243,6 +250,27 @@ def _fetch_osv(args: argparse.Namespace) -> int:
     return 0
 
 
+def _plan(args: argparse.Namespace) -> int:
+    bundle = load_bundle(args.bundle)
+    verify_bundle(bundle)
+    plan = plan_remediation(bundle.report, bundle.advisories, bundle.releases)
+    outputs = (
+        (args.out, canonical_json(plan.to_dict()) + "\n"),
+        (args.payload, json.dumps(plan.to_workflow_payload(), indent=2, sort_keys=True) + "\n"),
+        (args.pr_body, plan.to_pr_body()),
+    )
+    for path, text in outputs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    certain = sum(1 for action in plan.actions if action.confidence == "certain")
+    print(
+        f"actions={len(plan.actions)} certain={certain} "
+        f"manual={len(plan.actions) - certain} digest={plan.digest()}"
+    )
+    print("auto_merge=false")
+    return 0
+
+
 def _conformance(args: argparse.Namespace) -> int:
     results = run_corpus(args.corpus)
     failed = [result for result in results if not result.passed]
@@ -321,6 +349,15 @@ def _parser() -> argparse.ArgumentParser:
     fetch.add_argument("--endpoint", default="https://api.osv.dev/v1/query")
     fetch.add_argument("--now", help="ISO timestamp used for cache age and snapshot metadata")
     fetch.set_defaults(handler=_fetch_osv)
+
+    plan = commands.add_parser(
+        "plan", help="write a remediation plan, workflow payload and PR body (never merges)"
+    )
+    plan.add_argument("bundle", type=Path)
+    plan.add_argument("--out", type=Path, default=Path("remediation-plan.json"))
+    plan.add_argument("--payload", type=Path, default=Path("remediation-payload.json"))
+    plan.add_argument("--pr-body", type=Path, default=Path("remediation-pr.md"))
+    plan.set_defaults(handler=_plan)
 
     conformance = commands.add_parser(
         "conformance", help="run the published conformance corpus"

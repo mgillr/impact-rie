@@ -26,6 +26,17 @@ Every action names the release, advisory, component purl, current version and ei
 
 `to_pr_body()` renders the same actions as a review table. Auto-merge is structurally disabled and `from_dict` refuses any plan that sets it true.
 
+## CLI
+
+```bash
+impact plan impact-bundle.json \
+  --out remediation-plan.json \
+  --payload remediation-payload.json \
+  --pr-body remediation-pr.md
+```
+
+The bundle is re-verified before planning; a tampered bundle exits `1` and writes nothing. Outputs are the canonical plan, the workflow-dispatch payload and a reviewer-facing PR body. The command prints the action counts, the plan digest and `auto_merge=false`. It never opens a pull request or merges; a human (or a separately reviewed workflow) must act.
+
 ## Determinism
 
 Actions are a sorted set; the plan digest is a SHA-256 commitment over the canonical plan. Permuting inputs cannot change the plan.

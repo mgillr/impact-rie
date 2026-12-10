@@ -154,6 +154,13 @@ class RemediationPlan:
         }
 
     def to_pr_body(self) -> str:
+        if not self.actions:
+            return (
+                "## Revocation impact remediation proposal\n\n"
+                f"Plan digest: `{self.digest()}`\n\n"
+                "No remediation actions: no affected or unknown findings in this bundle.\n"
+                "Auto-merge is disabled.\n"
+            )
         lines = [
             "## Revocation impact remediation proposal",
             "",
