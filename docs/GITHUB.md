@@ -20,7 +20,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Replace this placeholder with the reviewed 40-hex release commit SHA.
       - uses: mgillr/impact-rie@<release-commit-sha>
         with:
@@ -58,8 +58,9 @@ use it until the repository is made public. Before distributing the Action, publ
 release and replace `<release-commit-sha>` with that release's full 40-hex commit SHA.
 Do not use a mutable branch or tag as a production reference.
 
-All third-party actions in this repository are pinned to full commit SHAs. Re-verify each
-upstream SHA when intentionally updating a dependency.
+All third-party actions in this repository are pinned to full commit SHAs. The current
+JavaScript actions use Node 24; re-check the upstream runtime as well as the SHA when
+intentionally updating an action.
 
 ## Scheduled monitoring
 

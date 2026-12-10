@@ -13,6 +13,11 @@ ACTION_FILES = [
     ROOT / ".github" / "workflows" / "impact-watch.yml",
     ROOT / ".github" / "workflows" / "impact-remediate.yml",
 ]
+PIN_FILES = [
+    *ACTION_FILES,
+    ROOT / ".github" / "workflows" / "ci.yml",
+    ROOT / "docs" / "GITHUB.md",
+]
 
 
 def test_every_third_party_use_is_sha_pinned():
@@ -24,6 +29,25 @@ def test_every_third_party_use_is_sha_pinned():
                 if reference.startswith("./"):
                     continue
                 assert re.search(r"@[0-9a-f]{40}$", reference), (path.name, reference)
+
+
+def test_pinned_actions_use_the_verified_node24_release_labels():
+    text = "\n".join(path.read_text(encoding="utf-8") for path in PIN_FILES)
+    expected = {
+        "actions/checkout": "v7.0.1",
+        "actions/setup-python": "v7.1.0",
+        "actions/cache": "v6.1.0",
+        "actions/upload-artifact": "v7.0.2",
+        "github/codeql-action/upload-sarif": "v4",
+        "peter-evans/create-pull-request": "v8.1.3",
+        "astral-sh/setup-uv": "v10.4.2",
+        "anchore/sbom-action": "v0.24.4",
+    }
+    for action, release in expected.items():
+        assert re.search(
+            rf"uses:\s+{re.escape(action)}@[0-9a-f]{{40}}\s+#\s+{re.escape(release)}(?:\s|$)",
+            text,
+        ), action
 
 
 def test_action_uses_strict_exit_codes():
