@@ -14,6 +14,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .advisory import parse_openvex, parse_osv
+from .conformance import run_corpus
 from .daemon import PollDaemon
 from .engine import revalidate
 from .model import Advisory, ValidationError, VexStatement, severity_level
@@ -202,6 +203,15 @@ def _receipts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _conformance(args: argparse.Namespace) -> int:
+    results = run_corpus(args.corpus)
+    failed = [result for result in results if not result.passed]
+    for result in failed:
+        print(f"FAIL {result.case_id}: {result.message}")
+    print(f"cases={len(results)} passed={len(results) - len(failed)} failed={len(failed)}")
+    return 1 if failed else 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="impact",
@@ -260,6 +270,14 @@ def _parser() -> argparse.ArgumentParser:
     receipts = commands.add_parser("receipts", help="inspect the durable watch receipt store")
     receipts.add_argument("--store", type=Path, default=Path("watch.sqlite3"))
     receipts.set_defaults(handler=_receipts)
+
+    conformance = commands.add_parser(
+        "conformance", help="run the published conformance corpus"
+    )
+    conformance.add_argument(
+        "--corpus", type=Path, default=Path("conformance/corpus.json")
+    )
+    conformance.set_defaults(handler=_conformance)
     return parser
 
 
