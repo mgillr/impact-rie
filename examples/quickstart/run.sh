@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 # Scan, withdraw the advisory, show the revalidated cone, verify the receipt.
 set -euo pipefail
 cd "$(dirname "$0")"

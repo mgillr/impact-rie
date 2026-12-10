@@ -47,3 +47,12 @@ stored as `*.in` templates so the main repository's own source SBOM does not inc
 The `sbom.json.in` and `advisories.json.in` snapshots were captured from passing workflow
 runs and replayed offline by `tests/test_client_cve_demos.py`. The workflow is a
 same-repository integration test; it is not customer validation.
+
+Counts are per OSV advisory record, not per unique CVE. A CVE may be aliased by multiple
+GHSA, PYSEC or GO records; the engine retains each record for receipt traceability.
+
+The demo manifests are original examples. The advisory snapshots are third-party data
+retrieved from OSV.dev, not project-authored code and not relicensed by the repository's
+MIT license. OSV records preserve upstream references; consult OSV's
+[data-source licensing notes](https://google.github.io/osv.dev/data/) for attribution and
+license details.

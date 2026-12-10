@@ -1,0 +1,3 @@
+# False positive only: this is a parameter annotation in the Ed25519 signing API,
+# not key material. Keep this commit/path/rule/line fingerprint exact and narrow.
+da7074788bbc090dc493c5c622aabd2975319571:src/impact_rie/signing.py:generic-api-key:64

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Bounded, stoppable OSV polling daemon.
 
 The daemon decides whether to observe by *advisory content*: fetched_at is

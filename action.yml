@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 name: impact-rie
 description: Revocation impact scan with SARIF output and re-executable evidence receipts
 inputs:
@@ -63,6 +66,9 @@ runs:
     - name: Generate SBOM from the checked-out workspace
       if: ${{ inputs.sbom == '' }}
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      env:
+        SYFT_SOURCE_NAME: ${{ github.repository }}
+        SYFT_SOURCE_VERSION: ${{ github.sha }}
       with:
         path: .
         format: cyclonedx-json

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 import re
 from pathlib import Path
 
@@ -10,7 +13,9 @@ def test_license_is_osi_approved_and_declared():
     assert "Permission is hereby granted, free of charge" in license_text
 
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'license\s*=\s*\{\s*text\s*=\s*"MIT"\s*\}', pyproject)
+    assert re.search(r'license\s*=\s*"MIT"', pyproject)
+    assert "setuptools>=77" in pyproject
+    assert "License :: OSI Approved :: MIT License" not in pyproject
     dev_section = pyproject.split("[project.optional-dependencies]", 1)[1]
     assert "cryptography>=41" in dev_section
 

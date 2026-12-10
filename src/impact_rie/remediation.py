@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Evidence-backed remediation proposals and CI payloads.
 
 The planner never merges: it names the upgrade or the reason a human must

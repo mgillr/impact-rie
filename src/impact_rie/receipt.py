@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Canonical evidence bundles and independently re-executable receipts.
 
 A receipt commits to the canonical inputs, policy and engine versions, the

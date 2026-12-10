@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Assert that a generated evidence bundle contains the demo's real CVE finding."""
 
 from __future__ import annotations

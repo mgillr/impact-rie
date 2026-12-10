@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Sixty-second withdrawal demo: one advisory withdrawn, one cone revalidated.
 
 Runs entirely offline with inline fixtures and a temporary durable store.

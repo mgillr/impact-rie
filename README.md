@@ -1,6 +1,6 @@
 # impact-rie
 
-Withdrawal-aware impact revalidation and receipts for software and model interoperability scopes.
+Withdrawal-aware impact revalidation and replayable evidence for software and model supply chains.
 
 `impact` is a single-run, offline CLI: give it SBOMs, advisories and VEX evidence, and it
 reports which product releases are **affected**, **unaffected with evidence**, or **unknown**
@@ -19,16 +19,15 @@ complete.
 - It does not provide privacy, secure aggregation or certified erasure.
 - It does not make arbitrary neural-network training exactly retractable.
 - There is no hosted, multi-tenant service; the paid always-on layer is a plan, not a product.
-- No clinical efficacy or patient benefit is established.
-- The overall composition’s scientific priority is unverified.
+- It does not establish operational safety, regulatory compliance or business outcomes for any domain.
 
-## Why regulated scopes
+## Where it fits
 
-In regulated distributed systems one component change can snowball across releases, product
-versions, sites and derived artifacts, while vulnerability-handling and reporting duties
-require a timely, evidence-backed answer. The open-source core keeps the decision
-reproducible and auditable; an always-on hosted layer can add continuous feed monitoring,
-retained receipts and organisation-wide evidence.
+When a dependency, advisory or VEX claim changes, teams may need to know which releases,
+deployments or sites require revalidation and what evidence was reused. `impact-rie` works
+from an existing SBOM and advisory feed, computes the affected cone, and records a result
+that another party can re-execute. It complements vulnerability scanners and portfolio
+systems; it does not replace their component discovery or advisory coverage.
 
 ## Quickstart
 

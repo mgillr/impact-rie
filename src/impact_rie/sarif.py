@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """SARIF 2.1.0 export of an impact report.
 
 SARIF carries the finding and the evidence digest; it does not add severity

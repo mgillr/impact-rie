@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """CycloneDX and SPDX 2.x JSON to canonical product releases.
 
 Only component identity is extracted. Nested CycloneDX component trees,

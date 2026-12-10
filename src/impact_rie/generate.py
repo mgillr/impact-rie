@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Generate CycloneDX SBOMs from pinned requirements or the local environment.
 
 Only identities that are actually known are emitted. An unpinned dependency is

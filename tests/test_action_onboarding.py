@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 import re
 from pathlib import Path
 
@@ -21,6 +24,10 @@ def test_composite_action_generates_a_sbom_when_none_is_supplied():
     assert 'upload-artifact: "false"' in ACTION
     assert 'upload-release-assets: "false"' in ACTION
     assert "if: ${{ inputs.sbom == '' }}" in ACTION
+    assert "SYFT_SOURCE_NAME: ${{ github.repository }}" in ACTION
+    assert "SYFT_SOURCE_VERSION: ${{ github.sha }}" in ACTION
+    assert "SYFT_SOURCE_NAME: ${{ github.repository }}" in ACTION
+    assert "SYFT_SOURCE_VERSION: ${{ github.sha }}" in ACTION
 
 
 def test_action_shell_scripts_do_not_interpolate_user_inputs():

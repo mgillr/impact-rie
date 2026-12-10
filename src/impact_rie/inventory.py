@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Multi-site deployment inventory and deterministic per-site impact views.
 
 One release can be installed at many sites and one site can run many releases.

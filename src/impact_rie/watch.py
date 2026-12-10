@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Durable always-on revalidation over successive advisory snapshots.
 
 Receipts are keyed by (inventory, advisory content), so a restart cannot

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +17,24 @@ def test_readme_states_non_claims_explicitly():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "## Non-claims" in text
     lowered = text.lower()
-    for phrase in ("regulator-ready", "tenant-safe", "new category", "clinically validated"):
+    for phrase in (
+        "regulator-ready",
+        "tenant-safe",
+        "new category",
+        "clinically validated",
+        "clinical efficacy",
+        "patient benefit",
+        "why regulated scopes",
+        "scientific priority",
+    ):
         assert phrase not in lowered
+
+
+def test_readme_describes_an_industry_neutral_use_case():
+    text = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    assert "where it fits" in text
+    assert "software and model supply chains" in text
+    assert "existing sbom and advisory feed" in text
 
 
 def test_comparison_names_real_tools_and_stays_qualified():

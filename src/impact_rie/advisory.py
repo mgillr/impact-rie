@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """OSV advisory and OpenVEX ingestion into validated domain records.
 
 Unsupported data is never silently treated as a match: GIT commit ranges are

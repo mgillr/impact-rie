@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Command-line interface: scan, verify and diff impact bundles.
 
 Exit codes: 0 success, 1 invalid or failing evidence, 2 usage error
@@ -298,7 +301,7 @@ def _conformance(args: argparse.Namespace) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="impact",
-        description="Revocation impact for regulated software interoperability scopes.",
+        description="Withdrawal-aware impact analysis for SBOM-backed releases.",
     )
     parser.add_argument(
         "--exit-codes",

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Ed25519 origin signatures for model receipts.
 
 A signature answers *who issued this receipt*; it never answers *is the model

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 # Scan and verify every representative client case through the CLI.
 set -euo pipefail
 cd "$(dirname "$0")/.."

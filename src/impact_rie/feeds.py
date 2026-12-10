@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """OSV feed snapshots and cross-source identity resolution.
 
 A snapshot is immutable evidence with a committed digest. Merging two

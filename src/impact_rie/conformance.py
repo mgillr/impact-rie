@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Executable conformance profile for the impact status algebra.
 
 A corpus case is self-contained: one SBOM, advisory documents, optional VEX

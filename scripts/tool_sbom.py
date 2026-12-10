@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Print a CycloneDX SBOM of this tool's own installed dependencies.
 
 The component list is sorted, so the output is byte-stable for a fixed

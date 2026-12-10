@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Install this checkout into a fresh client virtualenv and exercise it end to end.
 
 Nothing is faked: a new venv is created, the package is installed from the

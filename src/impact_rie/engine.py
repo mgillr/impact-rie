@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Impact classification and incremental revalidation.
 
 Matching is deliberately conservative: an exact version match is certain,

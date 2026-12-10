@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Deterministic impact/revalidation benchmark; prints JSON and writes nothing.
 
 Timings vary by machine, but the release/advisory construction and the

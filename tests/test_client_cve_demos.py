@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 import json
 import subprocess
 import sys
@@ -33,6 +36,25 @@ def test_demo_packages_are_real_pinned_manifests():
     assert "<artifactId>log4j-core</artifactId>" in pom
     assert "<version>2.14.1</version>" in pom
     assert "golang.org/x/net v0.7.0" in go_mod
+    workflow = (
+        ROOT / ".github" / "workflows" / "client-cve-smoke.yml"
+    ).read_text(encoding="utf-8")
+    assert "SYFT_SOURCE_NAME: ${{ github.event.inputs.client }}" in workflow
+    assert 'SYFT_SOURCE_VERSION: "1.0.0"' in workflow
+
+
+@pytest.mark.parametrize(
+    "client",
+    ["npm-lodash", "python-django", "java-log4j", "go-xnet"],
+)
+def test_sbom_snapshots_do_not_expose_a_user_workstation_path(client):
+    sbom = json.loads(
+        (DEMO_ROOT / client / "sbom.json.in").read_text(encoding="utf-8")
+    )
+    component = sbom.get("metadata", {}).get("component", {})
+    assert component.get("name")
+    assert not component["name"].startswith("/Users/")
+    assert not component["name"].startswith("/private/var/folders/")
 
 
 @pytest.mark.parametrize(

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Component-to-release index for output-sensitive cone queries.
 
 Given a changed advisory, the index returns only releases that contain one of

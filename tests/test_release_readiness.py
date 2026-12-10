@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_public_release_docs_are_current_and_pyPI_is_explicitly_gated():
+    github = (ROOT / "docs" / "GITHUB.md").read_text(encoding="utf-8")
+    release = (ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8")
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    clients = (ROOT / "docs" / "CLIENTS.md").read_text(encoding="utf-8")
+
+    assert "your-org/impact-rie" not in github
+    assert "currently private" not in github.lower()
+    assert "mgillr/impact-rie@ed1091f2449ad47de36a7c8e735c99e333fdd626" in github
+    assert "PyPI publication is not yet authorized" in release
+    assert "independent end users" in release
+    assert "not unique-CVE counts" in changelog
+    assert "not relicensed by the repository's" in clients
+    assert "data-source licensing notes" in clients
+
+
+def test_gitleaks_exception_is_one_exact_documented_fingerprint():
+    ignore = (ROOT / ".gitleaksignore").read_text(encoding="utf-8")
+    fingerprints = [
+        line.strip()
+        for line in ignore.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert fingerprints == [
+        "da7074788bbc090dc493c5c622aabd2975319571:src/impact_rie/signing.py:generic-api-key:64"
+    ]
+
+
+def test_python_build_metadata_uses_an_spdx_license_expression():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'license\s*=\s*"MIT"', pyproject)
+    assert "setuptools>=77" in pyproject
+    assert 'license = {text = "MIT"}' not in pyproject

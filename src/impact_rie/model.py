@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ryan Gillespie / Optitransfer
+# SPDX-License-Identifier: MIT
+
 """Strict immutable domain records and canonical commitments.
 
 Every record validates on construction, is hashable, and round-trips through
