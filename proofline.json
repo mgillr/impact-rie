@@ -2634,11 +2634,453 @@
         "Do not claim market validation, public-repository field validation, or regulatory readiness from this task.",
         "Do not weaken existing Proofline gates or auto-merge remediation proposals."
       ]
+    },
+    {
+      "id": "Y02",
+      "title": "Empty-feed scans and evidence retention",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Y01"
+      ],
+      "requirements": [
+        "EMPTY-ADVISORY-SET",
+        "HIDDEN-EVIDENCE"
+      ],
+      "description": "Allow a valid empty advisory response to produce a verifiable zero-finding receipt, and ensure the hidden evidence directory is retained by GitHub Actions.",
+      "scope": {
+        "allow": [
+          "action.yml",
+          "docs/RECEIPT.md",
+          "src/impact_rie/receipt.py",
+          "tests/test_action_onboarding.py",
+          "tests/test_empty_advisories.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Y02-AC01",
+          "mandatory": true,
+          "statement": "empty-advisory tests fail on the baseline and pass after implementation",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_empty_advisories.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Y02-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y02-AC03",
+          "mandatory": true,
+          "statement": "client end-to-end simulation passes",
+          "verifier": {
+            "type": "command",
+            "cmd": "python3 scripts/e2e_client.py",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y02-AC04",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Y02-AC05",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "An empty advisory response must never be reported as proof that a release is unaffected or secure.",
+        "Do not weaken receipt verification, scope gates, or existing positive-advisory tests."
+      ]
+    },
+    {
+      "id": "Y03",
+      "title": "Node 24 compatible pinned actions",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Y02"
+      ],
+      "requirements": [
+        "ACTION-RUNTIME"
+      ],
+      "description": "Refresh GitHub Action pins to verified Node 24-compatible releases and record the versions, removing the runner's Node 20 deprecation warnings.",
+      "scope": {
+        "allow": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/impact-watch.yml",
+          ".github/workflows/impact-remediate.yml",
+          "action.yml",
+          "docs/GITHUB.md",
+          "tests/test_action_hardening.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Y03-AC01",
+          "mandatory": true,
+          "statement": "action version tests fail on old pins and pass on verified Node 24 pins",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_action_hardening.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Y03-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y03-AC03",
+          "mandatory": true,
+          "statement": "YAML parses and diff has no whitespace errors",
+          "verifier": {
+            "type": "command",
+            "cmd": "ruby -e 'require \"yaml\"; ARGV.each { |p| YAML.load_file(p) }' action.yml .github/workflows/ci.yml .github/workflows/impact-watch.yml .github/workflows/impact-remediate.yml && git diff --check",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y03-AC04",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Y03-AC05",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Resolve every pin from an upstream commit and confirm the upstream action runtime before using it.",
+        "Do not weaken the full-SHA pin requirement."
+      ]
+    },
+    {
+      "id": "Y04",
+      "title": "Pin the consumer quickstart to a tested commit",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Y03"
+      ],
+      "requirements": [
+        "CONSUMER-SHA"
+      ],
+      "description": "Replace the release-SHA placeholder in the GitHub quickstart with the immutable SHA that passed the private GitHub smoke workflow.",
+      "scope": {
+        "allow": [
+          "docs/GITHUB.md",
+          "tests/test_action_onboarding.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Y04-AC01",
+          "mandatory": true,
+          "statement": "consumer-reference test fails on the baseline and passes with the tested SHA",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_action_onboarding.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Y04-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y04-AC03",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Y04-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Use only a full commit SHA that has passed the repository's workflow.",
+        "Do not imply external users can access the Action while this repository is private."
+      ]
+    },
+    {
+      "id": "Y05",
+      "title": "Exercise the pinned remote Action reference",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Y04"
+      ],
+      "requirements": [
+        "REMOTE-ACTION-SMOKE"
+      ],
+      "description": "Add a manual GitHub workflow that invokes the tested action through its owner/repository@full-SHA reference, not the local ./ path, and run it in the private repository.",
+      "scope": {
+        "allow": [
+          ".github/workflows/action-consumer-smoke.yml",
+          "docs/GITHUB.md",
+          "tests/test_action_onboarding.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Y05-AC01",
+          "mandatory": true,
+          "statement": "remote action reference test fails on the baseline and passes after implementation",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_action_onboarding.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Y05-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Y05-AC03",
+          "mandatory": true,
+          "statement": "workflow YAML parses and changes stay in scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Y05-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "The smoke workflow must use the exact SHA in the install docs and must not upload SARIF in a private repository.",
+        "Do not describe a same-repository smoke run as an external customer-repository test."
+      ]
+    },
+    {
+      "id": "Z01",
+      "title": "Compare Go module versions from OSV",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Y05"
+      ],
+      "requirements": [
+        "GO-SEMVER-PREFIX"
+      ],
+      "description": "Normalize a single leading v in numeric Go semantic versions so common OSV fixed ranges classify instead of returning unknown; retain conservative handling of pre-releases and other non-numeric formats.",
+      "scope": {
+        "allow": [
+          "src/impact_rie/engine.py",
+          "tests/test_engine.py",
+          "docs/ENGINE.md"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Z01-AC01",
+          "mandatory": true,
+          "statement": "Go version tests fail on the baseline and pass after implementation",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_engine.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Z01-AC02",
+          "mandatory": true,
+          "statement": "full suite green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z01-AC03",
+          "mandatory": true,
+          "statement": "client end-to-end simulation passes",
+          "verifier": {
+            "type": "command",
+            "cmd": "python3 scripts/e2e_client.py",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z01-AC04",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Z01-AC05",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Do not upgrade unknown comparisons to affected or unaffected without deterministic version evidence.",
+        "Preserve unknown for pre-release, epoch, distro, and other unsupported version forms."
+      ]
+    },
+    {
+      "id": "Z02",
+      "title": "Live CVE client-package demonstrations",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Z01"
+      ],
+      "requirements": [
+        "REAL-CVE-DEMO",
+        "CLIENT-PACKAGE-ONBOARDING"
+      ],
+      "description": "Add pinned demo client manifests for npm, PyPI, Maven and Go plus a manual workflow that builds SBOMs with Syft, queries OSV through the Action and verifies one real CVE per ecosystem.",
+      "scope": {
+        "allow": [
+          ".github/workflows/action-consumer-smoke.yml",
+          ".github/workflows/client-cve-smoke.yml",
+          "docs/CLIENTS.md",
+          "docs/GITHUB.md",
+          "examples/client-projects/README.md",
+          "examples/client-projects/go-xnet/go.mod.in",
+          "examples/client-projects/java-log4j/pom.xml.in",
+          "examples/client-projects/npm-lodash/package-lock.json.in",
+          "examples/client-projects/npm-lodash/package.json.in",
+          "examples/client-projects/python-django/requirements.txt.in",
+          "scripts/check_cve_demo.py",
+          "tests/test_action_onboarding.py",
+          "tests/test_client_cve_demos.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Z02-AC01",
+          "mandatory": true,
+          "statement": "demo tests fail on the baseline and pass after implementation",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_client_cve_demos.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Z02-AC02",
+          "mandatory": true,
+          "statement": "full suite and existing client corpus green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest && bash scripts/run_clients.sh",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z02-AC03",
+          "mandatory": true,
+          "statement": "workflow YAML parses and changes stay in scope",
+          "verifier": {
+            "type": "command",
+            "cmd": "ruby -e 'require \"yaml\"; YAML.load_file(\".github/workflows/client-cve-smoke.yml\"); YAML.load_file(\".github/workflows/action-consumer-smoke.yml\")' && git diff --check",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z02-AC04",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Z02-AC05",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Use actual OSV identifiers and pin every external GitHub Action to a full commit SHA.",
+        "Keep demo package manifests out of the default project SBOM scan by using non-cataloged template suffixes.",
+        "Do not describe the same-repository demo run as customer validation or proof of market value."
+      ]
     }
-  ,
-    {"id":"Y02","title":"Empty-feed scans and evidence retention","phase":"implement","owner":"lane-a","depends_on":["Y01"],"requirements":["EMPTY-ADVISORY-SET","HIDDEN-EVIDENCE"],"description":"Allow a valid empty advisory response to produce a verifiable zero-finding receipt, and ensure the hidden evidence directory is retained by GitHub Actions.","scope":{"allow":["action.yml","docs/RECEIPT.md","src/impact_rie/receipt.py","tests/test_action_onboarding.py","tests/test_empty_advisories.py"]},"criteria":[{"id":"Y02-AC01","mandatory":true,"statement":"empty-advisory tests fail on the baseline and pass after implementation","verifier":{"type":"test_red_green","test_file":"tests/test_empty_advisories.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Y02-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"Y02-AC03","mandatory":true,"statement":"client end-to-end simulation passes","verifier":{"type":"command","cmd":"python3 scripts/e2e_client.py","expect_exit":0}},{"id":"Y02-AC04","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Y02-AC05","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["An empty advisory response must never be reported as proof that a release is unaffected or secure.","Do not weaken receipt verification, scope gates, or existing positive-advisory tests."]},
-    {"id":"Y03","title":"Node 24 compatible pinned actions","phase":"implement","owner":"lane-a","depends_on":["Y02"],"requirements":["ACTION-RUNTIME"],"description":"Refresh GitHub Action pins to verified Node 24-compatible releases and record the versions, removing the runner's Node 20 deprecation warnings.","scope":{"allow":[".github/workflows/ci.yml",".github/workflows/impact-watch.yml",".github/workflows/impact-remediate.yml","action.yml","docs/GITHUB.md","tests/test_action_hardening.py"]},"criteria":[{"id":"Y03-AC01","mandatory":true,"statement":"action version tests fail on old pins and pass on verified Node 24 pins","verifier":{"type":"test_red_green","test_file":"tests/test_action_hardening.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Y03-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"Y03-AC03","mandatory":true,"statement":"YAML parses and diff has no whitespace errors","verifier":{"type":"command","cmd":"ruby -e 'require \"yaml\"; ARGV.each { |p| YAML.load_file(p) }' action.yml .github/workflows/ci.yml .github/workflows/impact-watch.yml .github/workflows/impact-remediate.yml && git diff --check","expect_exit":0}},{"id":"Y03-AC04","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Y03-AC05","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Resolve every pin from an upstream commit and confirm the upstream action runtime before using it.","Do not weaken the full-SHA pin requirement."]},
-    {"id":"Y04","title":"Pin the consumer quickstart to a tested commit","phase":"implement","owner":"lane-a","depends_on":["Y03"],"requirements":["CONSUMER-SHA"],"description":"Replace the release-SHA placeholder in the GitHub quickstart with the immutable SHA that passed the private GitHub smoke workflow.","scope":{"allow":["docs/GITHUB.md","tests/test_action_onboarding.py"]},"criteria":[{"id":"Y04-AC01","mandatory":true,"statement":"consumer-reference test fails on the baseline and passes with the tested SHA","verifier":{"type":"test_red_green","test_file":"tests/test_action_onboarding.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Y04-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"Y04-AC03","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Y04-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Use only a full commit SHA that has passed the repository's workflow.","Do not imply external users can access the Action while this repository is private."]},
-    {"id":"Y05","title":"Exercise the pinned remote Action reference","phase":"implement","owner":"lane-a","depends_on":["Y04"],"requirements":["REMOTE-ACTION-SMOKE"],"description":"Add a manual GitHub workflow that invokes the tested action through its owner/repository@full-SHA reference, not the local ./ path, and run it in the private repository.","scope":{"allow":[".github/workflows/action-consumer-smoke.yml","docs/GITHUB.md","tests/test_action_onboarding.py"]},"criteria":[{"id":"Y05-AC01","mandatory":true,"statement":"remote action reference test fails on the baseline and passes after implementation","verifier":{"type":"test_red_green","test_file":"tests/test_action_onboarding.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Y05-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"Y05-AC03","mandatory":true,"statement":"workflow YAML parses and changes stay in scope","verifier":{"type":"scope"}},{"id":"Y05-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["The smoke workflow must use the exact SHA in the install docs and must not upload SARIF in a private repository.","Do not describe a same-repository smoke run as an external customer-repository test."]},
-    {"id":"Z01","title":"Compare Go module versions from OSV","phase":"implement","owner":"lane-a","depends_on":["Y05"],"requirements":["GO-SEMVER-PREFIX"],"description":"Normalize a single leading v in numeric Go semantic versions so common OSV fixed ranges classify instead of returning unknown; retain conservative handling of pre-releases and other non-numeric formats.","scope":{"allow":["src/impact_rie/engine.py","tests/test_engine.py","docs/ENGINE.md"]},"criteria":[{"id":"Z01-AC01","mandatory":true,"statement":"Go version tests fail on the baseline and pass after implementation","verifier":{"type":"test_red_green","test_file":"tests/test_engine.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Z01-AC02","mandatory":true,"statement":"full suite green","verifier":{"type":"command","cmd":".venv/bin/pytest","expect_exit":0}},{"id":"Z01-AC03","mandatory":true,"statement":"client end-to-end simulation passes","verifier":{"type":"command","cmd":"python3 scripts/e2e_client.py","expect_exit":0}},{"id":"Z01-AC04","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Z01-AC05","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Do not upgrade unknown comparisons to affected or unaffected without deterministic version evidence.","Preserve unknown for pre-release, epoch, distro, and other unsupported version forms."]}]
+  ]
 }
