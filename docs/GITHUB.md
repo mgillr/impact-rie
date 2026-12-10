@@ -58,6 +58,10 @@ use it until the repository is made public. The example pins the exact commit th
 the private GitHub workflow; when updating the Action, change the reference only to a newly
 tested full 40-hex commit SHA. Do not use a mutable branch or tag as a production reference.
 
+`.github/workflows/action-consumer-smoke.yml` exercises that immutable remote reference
+through GitHub's Action resolver. It runs inside this repository; it is not an external
+customer-repository or public-visibility test.
+
 All third-party actions in this repository are pinned to full commit SHAs. The current
 JavaScript actions use Node 24; re-check the upstream runtime as well as the SHA when
 intentionally updating an action.

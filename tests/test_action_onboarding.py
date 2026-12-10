@@ -90,3 +90,17 @@ def test_older_audits_are_explicitly_historical():
     assert "status at the time" in audit.lower()
     assert "historical" in panel.lower()
     assert "not interviews with real end users" in panel.lower()
+
+
+def test_remote_action_smoke_uses_the_same_immutable_consumer_reference():
+    smoke = (
+        ROOT / ".github" / "workflows" / "action-consumer-smoke.yml"
+    ).read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in smoke
+    assert (
+        "uses: mgillr/impact-rie@a32b07ff557f6af7848b3c0700b231697c6d7c84"
+        in smoke
+    )
+    assert "sbom:" not in smoke
+    assert 'upload-sarif: "false"' in smoke
+    assert "contents: read" in smoke
