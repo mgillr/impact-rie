@@ -1,6 +1,11 @@
-# Expert panel gap register
+# Historical simulated expert-panel review
 
-**Method note.** Five role-based reviewers (product security, medtech QA/RA, hospital data custodian/DPO, independent verifier, SRE/maintainer) reviewed the architecture and code. These are **simulated expert reviews, not interviews with real end users**. They establish technical and documentary gaps; they establish no market demand.
+> **Historical snapshot.** The findings, severity labels, and “not yet true” statements
+> below record status at the time of this simulated review. Subsequent implementation
+> tranches addressed a number of them; this document is not a current defect register.
+> The reviewers were simulated roles, not customers or interview participants.
+
+**Method note.** Five role-based reviewers (product security, medtech QA/RA, hospital data custodian/DPO, independent verifier, SRE/maintainer) reviewed the architecture and code. These are **simulated expert reviews, not interviews with real end users**. They establish technical and documentary gaps; they establish no market demand. The findings below describe status at the time, not the current implementation.
 
 ## Converged findings
 

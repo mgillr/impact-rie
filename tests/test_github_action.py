@@ -22,14 +22,18 @@ def test_composite_action_runs_the_scan_and_uploads_evidence():
 
 def test_scheduled_workflow_is_least_privilege_and_cached():
     text = WATCH.read_text(encoding="utf-8")
+    action = ACTION.read_text(encoding="utf-8")
     assert "schedule:" in text and "cron:" in text
     assert "workflow_dispatch:" in text
+    assert "push:" in text and "pull_request:" in text
     assert "contents: read" in text
     assert "actions/cache" in text
-    assert "impact fetch-osv" in text
-    assert "impact scan" in text
+    assert "uses: ./" in text
+    assert "cache: .impact/osv-cache.json" in text
     assert "upload-sarif" in text
-    assert "upload-artifact" in text
+    assert "impact fetch-osv" in action
+    assert "impact scan" in action
+    assert "upload-artifact" in action
 
 
 def test_remediation_workflow_requires_human_approval_and_never_merges():

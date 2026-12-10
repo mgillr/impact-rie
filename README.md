@@ -13,7 +13,8 @@ complete.
 
 ## Non-claims
 
-- It is not a vulnerability scanner and does not discover components or advisories.
+- The CLI does not inspect source trees or discover vulnerabilities. The GitHub Action can
+  invoke Syft to inventory supported manifests; advisory data comes from OSV.
 - It does not prove that a signed statistic is honest, that an SBOM is complete, or that a VEX claim is correct.
 - It does not provide privacy, secure aggregation or certified erasure.
 - It does not make arbitrary neural-network training exactly retractable.
@@ -53,9 +54,13 @@ The inputs (`sbom.json`, `advisories.json`, `withdrawn.json`) are in `examples/q
 changed cone and refuses a result that differs from full re-execution; `verify` re-executes the
 bundle instead of trusting its hash.
 
-For your own project: `impact sbom --installed --out sbom.json`, then
-`impact fetch-osv --sbom sbom.json --out advisories.json`, then
+For a Python environment that is already installed: `impact sbom --installed --out sbom.json`,
+then `impact fetch-osv --sbom sbom.json --out advisories.json`, then
 `impact scan --sbom sbom.json --advisories advisories.json --out bundle.json`.
+`--installed` inventories the active Python environment, not a project lockfile or shipped
+artifact. For repository source, use a native SBOM generator such as Syft, or omit the `sbom`
+input in the GitHub Action and let it generate one from the checked-out workspace. See
+[`docs/GITHUB.md`](docs/GITHUB.md) for the workflow and its limits.
 
 `scan` is report-only by default; pass `--fail-on affected` (or a severity) to make it exit 1 on
 a policy breach. The GitHub Action defaults to `affected`.

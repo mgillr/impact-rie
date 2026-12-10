@@ -1,4 +1,9 @@
-# End-to-end audit and recommendations (after I01–I06)
+# Historical end-to-end audit and recommendations (after I01–I06)
+
+> **Historical snapshot.** The gaps and recommendations below describe status at the time
+> of the I01–I06 audit. They are not a current gap register: subsequent Proofline tranches
+> changed the implementation substantially. For current launch setup and remaining external
+> limitations, use `README.md`, `docs/GITHUB.md`, and `proofline status`.
 
 ## Verdict
 
@@ -7,7 +12,7 @@ impact algebra, cone revalidation proved equal to full recompute, re-executable 
 CLI validated on a real OSV record. It is not yet the always-on, multi-site service the product
 thesis describes.
 
-## Gaps
+## Baseline gaps recorded at the time
 
 | Area | Missing now | Consequence |
 |---|---|---|

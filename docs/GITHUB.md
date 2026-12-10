@@ -1,62 +1,101 @@
 # Running on GitHub
 
-## What is automatic and what is not
+## Fast path
 
-The Action automates fetching advisories, scanning, SARIF upload, evidence retention and policy exit. It does **not** generate SBOMs, open or merge remediation PRs without a workflow, or decide clinical risk. That is the human-in-the-loop boundary.
-
-## Install the action
-
-Reference the repository (no Marketplace release exists yet):
+The `sbom` input is optional. The composite Action generates an SBOM from the checked-out
+repository when it is omitted. Add checkout first, then use the Action:
 
 ```yaml
-- uses: your-org/impact-rie@main
-  with:
-    sbom: sbom.json
-    fail-on: high
+name: impact
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Replace this placeholder with the reviewed 40-hex release commit SHA.
+      - uses: mgillr/impact-rie@<release-commit-sha>
+        with:
+          fail-on: affected
+          upload-sarif: "false"
 ```
 
-Inputs: `sbom`, `fail-on`, `max-skipped-ratio`, `osv-endpoint`, `cache`, `upload-sarif`, `out-dir`. Outputs: `receipt`, `status`, `sarif`.
+The Action uses the SHA-pinned Syft action to produce CycloneDX JSON when `sbom` is empty.
+Set `sbom` to a CycloneDX or SPDX JSON/XML file to use your own inventory instead. The
+generated inventory is for the checked-out source and supported package manifests; it is
+not a container-image scan or proof that the shipped artifact is complete.
 
-The SBOM must already exist (for example from Syft or Trivy). The Action queries OSV for every component, scans, uploads SARIF and the evidence bundle, then fails on a policy breach.
+The Action fetches OSV data, runs the policy, writes SARIF and a re-executable evidence
+bundle, and uploads the evidence as a 30-day artifact. The output artifact contains the
+SBOM and advisory data as well as scan outputs, so treat it as repository metadata.
+
+## SARIF and permissions
+
+The Action input `upload-sarif` defaults to `true`. To upload SARIF, grant
+`security-events: write` and use a repository where code scanning is available:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+```
+
+For private repositories without code-scanning access, or fork pull requests, set
+`upload-sarif: "false"`. The evidence artifact and policy result still work.
+
+## Reference and release status
+
+This repository is currently private and has no Marketplace release. External users cannot
+use it until the repository is made public. Before distributing the Action, publish a tested
+release and replace `<release-commit-sha>` with that release's full 40-hex commit SHA.
+Do not use a mutable branch or tag as a production reference.
+
+All third-party actions in this repository are pinned to full commit SHAs. Re-verify each
+upstream SHA when intentionally updating a dependency.
 
 ## Scheduled monitoring
 
-`.github/workflows/impact-watch.yml` runs daily and on demand:
+`.github/workflows/impact-watch.yml` runs on pushes to `main`, pull requests, a daily
+schedule, and manual dispatch. It uses the local Action, so it needs no committed `sbom.json`.
+SARIF upload is disabled for private repositories and pull requests; evidence is retained
+as an artifact.
 
-- least privilege (`contents: read`, `actions: read`, `security-events: write` for SARIF);
-- OSV snapshot cache restored between runs;
-- SARIF uploaded to code scanning, evidence kept as an artifact.
+## Remediation proposals (human review required)
 
-## Remediation proposals (human approval required)
+`.github/workflows/impact-remediate.yml` is a separate, manual workflow:
 
-`.github/workflows/impact-remediate.yml`:
+- configure the `impact-approval` environment with a required reviewer before enabling it;
+- it opens a proposal pull request with the plan and evidence;
+- it never enables auto-merge. A human must review and merge.
 
-- runs only on `workflow_dispatch`;
-- runs in the `impact-approval` environment, which you must configure with a required reviewer;
-- opens a pull request with the plan and evidence;
-- never enables auto-merge. A human reviews and merges.
+The environment is a repository setting; merely naming it in YAML does not create reviewer
+protection.
 
-## Fork policy
+## Fork and trust boundaries
 
-Fork PRs do not receive repository secrets or a write token. Do not use `pull_request_target` with a checkout of the fork head. The scheduled and remediation workflows run on the base repository only.
+Fork pull requests receive no repository secrets and have a read-only token. Do not use
+`pull_request_target` with a checkout of an untrusted fork head. The receipt proves
+reproducibility from bundled inputs; it does not prove that the SBOM is complete, supplier
+claims are honest, or the product is secure. Bundles are plaintext and are not erasure.
 
-## Permissions
+The Action exposes status `0` for success, `10` for policy breach, and `20` for execution
+error. Its final enforcement step maps these to action-step exit codes `0`, `1`, and `2`.
+The CLI retains legacy exit code `1` unless `--exit-codes strict` is requested.
 
-| Workflow | Needed |
-|---|---|
-| Scan/watch | `contents: read`, `actions: read`, `security-events: write` |
-| Remediation | `contents: write`, `pull-requests: write` plus the approval environment |
+CI installs from the committed `uv.lock` with `uv sync --locked`. The Action itself installs
+the source package; its runtime has no third-party Python dependencies.
 
-## Trust boundary and exit codes
+## Before relying on it
 
-- Every third-party `uses:` is pinned to a 40-hex commit SHA with the tag in a trailing comment. Tags may move; SHAs do not.
-- The Action runs `impact --exit-codes strict`: `0` success, `10` policy breach, `20` execution error. The enforcing step fails with `1` on a breach and `2` on an execution error, so CI can tell them apart. The CLI keeps the legacy `1` default unless `--exit-codes strict` is passed.
-- `uv.lock` is not committed: dependency versions are resolved at install time. This is a known reproducibility gap.
-
-## Before you rely on this
-
-- Re-verify the pinned SHAs when a dependency needs updating; the pin, not the tag, is the contract.
-- Store signing keys in secrets or use OIDC/Sigstore; never commit them.
-- Cache the OSV snapshot to reduce load and rate-limit exposure.
-- Read `SECURITY.md`: bundles and receipts are plaintext, and a receipt is not erasure.
-- The Action is not yet released on the Marketplace or tested on a real consumer repository for a sustained period.
+- Test the workflow in a consumer repository and check its SARIF/artifact permissions.
+- Re-verify pinned SHAs during dependency updates.
+- Configure the remediation environment's required reviewer if enabling that workflow.
+- Read `SECURITY.md` and `SUPPORT.md`; this is not a hosted, multi-tenant, or regulated service.

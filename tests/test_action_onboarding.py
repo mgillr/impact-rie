@@ -1,0 +1,81 @@
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ACTION = (ROOT / "action.yml").read_text(encoding="utf-8")
+WATCH = (ROOT / ".github" / "workflows" / "impact-watch.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def test_composite_action_generates_a_sbom_when_none_is_supplied():
+    sbom_input = re.search(
+        r"(?ms)^  sbom:\n((?:^    .*\n)+)",
+        ACTION,
+    )
+    assert sbom_input
+    assert re.search(r"(?m)^    required: false$", sbom_input.group(1))
+    assert re.search(r"(?m)^    default: \"\"$", sbom_input.group(1))
+    assert "anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56" in ACTION
+    assert "format: cyclonedx-json" in ACTION
+    assert 'upload-artifact: "false"' in ACTION
+    assert 'upload-release-assets: "false"' in ACTION
+    assert "if: ${{ inputs.sbom == '' }}" in ACTION
+
+
+def test_action_shell_scripts_do_not_interpolate_user_inputs():
+    scripts = re.findall(
+        r"(?m)^      run: \|\n((?:        [^\n]*\n|[ ]*\n)*)",
+        ACTION,
+    )
+    assert scripts
+    assert all("${{ inputs." not in script for script in scripts)
+    assert "IMPACT_OUT_DIR:" in ACTION
+    assert "IMPACT_OSV_ENDPOINT:" in ACTION
+    assert "IMPACT_FAIL_ON:" in ACTION
+
+
+def test_action_status_output_matches_strict_cli_exit_codes():
+    assert re.search(
+        r"status:\n\s+description:.*0.*10.*20",
+        ACTION,
+        flags=re.IGNORECASE,
+    )
+    assert "10) echo" in ACTION
+    assert "20) echo" in ACTION
+
+
+def test_included_watch_workflow_uses_the_action_without_a_prebuilt_sbom():
+    assert "uses: ./" in WATCH
+    assert "sbom_path" not in WATCH
+    assert (
+        "upload-sarif: ${{ github.event.repository.private == false "
+        "&& github.event_name != 'pull_request' }}"
+    ) in WATCH
+    assert "anchore/sbom-action@" not in WATCH
+    assert "referenced by tag above" not in WATCH
+
+
+def test_user_guidance_is_current_and_actionable():
+    github = (ROOT / "docs" / "GITHUB.md").read_text(encoding="utf-8")
+    generate = (ROOT / "docs" / "GENERATE.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert "your-org/impact-rie" not in github
+    assert "uv.lock is not committed" not in github
+    assert "input is optional" in github.lower()
+    assert "`sbom`" in github
+    assert "mgillr/impact-rie@" in github
+    assert "40-character" in github.lower() or "40-hex" in github.lower()
+    assert "current Python environment" in generate
+    assert "lockfile parser" in generate
+    assert "Syft" in readme
+
+
+def test_older_audits_are_explicitly_historical():
+    audit = (ROOT / "docs" / "AUDIT.md").read_text(encoding="utf-8")
+    panel = (ROOT / "docs" / "PANEL.md").read_text(encoding="utf-8")
+    assert "historical" in audit.lower()
+    assert "status at the time" in audit.lower()
+    assert "historical" in panel.lower()
+    assert "not interviews with real end users" in panel.lower()

@@ -21,6 +21,8 @@ def test_every_third_party_use_is_sha_pinned():
             match = re.match(r"^\s*-?\s*uses:\s*(\S+)", line)
             if match:
                 reference = match.group(1)
+                if reference.startswith("./"):
+                    continue
                 assert re.search(r"@[0-9a-f]{40}$", reference), (path.name, reference)
 
 
