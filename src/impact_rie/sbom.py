@@ -8,6 +8,7 @@ this milestone; skipping them is documented rather than guessed.
 from __future__ import annotations
 
 import json
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -273,11 +274,81 @@ def parse_sbom(
     return report
 
 
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _child(element: ElementTree.Element, name: str) -> ElementTree.Element | None:
+    return next((item for item in element if _local(item.tag) == name), None)
+
+
+def _children(element: ElementTree.Element, name: str) -> list[ElementTree.Element]:
+    return [item for item in element if _local(item.tag) == name]
+
+
+def _text(element: ElementTree.Element, name: str) -> str | None:
+    child = _child(element, name)
+    if child is None or child.text is None:
+        return None
+    return child.text.strip() or None
+
+
+def parse_sbom_xml(document: str | bytes) -> SbomReport:
+    """Parse CycloneDX XML, namespace-agnostically, into the JSON report shape."""
+
+    try:
+        root = ElementTree.fromstring(document)
+    except ElementTree.ParseError as error:
+        raise SbomError(f"invalid CycloneDX XML: {error}") from error
+    if _local(root.tag) != "bom":
+        raise SbomError("XML document is not a CycloneDX bom")
+    container = _child(root, "components")
+    entries = _children(container, "component") if container is not None else []
+    if not entries:
+        raise SbomError("CycloneDX XML has no components")
+
+    flat: list[ElementTree.Element] = []
+    stack = list(entries)
+    while stack:
+        entry = stack.pop()
+        flat.append(entry)
+        nested = _child(entry, "components")
+        if nested is not None:
+            stack.extend(_children(nested, "component"))
+
+    components, skipped = _canonical_components(
+        (
+            _text(entry, "name") or entry.get("bom-ref") or "<unnamed>",
+            (_text(entry, "purl"),),
+        )
+        for entry in flat
+    )
+    if not components:
+        raise SbomError("CycloneDX XML has no usable purl components")
+    metadata = _child(root, "metadata")
+    product = _child(metadata, "component") if metadata is not None else None
+    product_id = (_text(product, "name") if product is not None else None) or "cyclonedx:unnamed"
+    release_id = (_text(product, "version") if product is not None else None) or _auto_release_id(components)
+    return SbomReport(ProductRelease(product_id, release_id, components), skipped, "cyclonedx")
+
+
 def load_sbom(
     path: str | Path, max_skipped_ratio: Fraction | None = None
 ) -> SbomReport:
+    target = Path(path)
     try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        text = target.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise SbomError(f"cannot read SBOM {path}: {error}") from error
+    if target.suffix.lower() == ".xml" or text.lstrip().startswith("<"):
+        report = parse_sbom_xml(text)
+        if max_skipped_ratio is not None and report.skipped_ratio > max_skipped_ratio:
+            raise SbomError(
+                f"skipped ratio {report.skipped_ratio} exceeds the allowed {max_skipped_ratio}"
+            )
+        return report
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as error:
         raise SbomError(f"cannot read SBOM {path}: {error}") from error
     return parse_sbom(document, max_skipped_ratio)

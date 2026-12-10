@@ -9,6 +9,12 @@
 - Entries without a valid versioned purl are reported, not silently dropped.
 - The document is rejected if there are no components or none has a usable purl.
 
+## CycloneDX XML
+
+`parse_sbom_xml` accepts CycloneDX XML with or without the namespace declaration. It reads the top-level and nested `<component>` elements, `<purl>`, `bom-ref`, and the `<metadata><component>` product. `load_sbom` dispatches on a `.xml` suffix or a leading `<`.
+
+Not yet parsed from XML: `<dependencies>` edges, services, tools, and licenses.
+
 ## SPDX 2.x
 
 - Components come from `packages[].externalRefs` entries whose `referenceType` is `purl`.
