@@ -3081,7 +3081,83 @@
         "Keep demo package manifests out of the default project SBOM scan by using non-cataloged template suffixes.",
         "Do not describe the same-repository demo run as customer validation or proof of market value."
       ]
+    },
+    {
+      "id": "Z03",
+      "title": "Freeze real-CVE SBOM client fixtures",
+      "phase": "implement",
+      "owner": "lane-a",
+      "depends_on": [
+        "Z02"
+      ],
+      "requirements": [
+        "REAL-SYFT-SNAPSHOTS"
+      ],
+      "description": "Preserve the Syft-generated client SBOMs and OSV snapshots from the passing GitHub demo runs, with offline receipt-verified expectations for four real CVEs.",
+      "scope": {
+        "allow": [
+          "docs/CLIENTS.md",
+          "examples/client-projects/README.md",
+          "examples/client-projects/go-xnet/advisories.json.in",
+          "examples/client-projects/go-xnet/expected.json",
+          "examples/client-projects/go-xnet/sbom.json.in",
+          "examples/client-projects/java-log4j/advisories.json.in",
+          "examples/client-projects/java-log4j/expected.json",
+          "examples/client-projects/java-log4j/sbom.json.in",
+          "examples/client-projects/npm-lodash/advisories.json.in",
+          "examples/client-projects/npm-lodash/expected.json",
+          "examples/client-projects/npm-lodash/sbom.json.in",
+          "examples/client-projects/python-django/advisories.json.in",
+          "examples/client-projects/python-django/expected.json",
+          "examples/client-projects/python-django/sbom.json.in",
+          "tests/test_client_cve_demos.py"
+        ]
+      },
+      "criteria": [
+        {
+          "id": "Z03-AC01",
+          "mandatory": true,
+          "statement": "fixture tests fail on the baseline and pass with captured client snapshots",
+          "verifier": {
+            "type": "test_red_green",
+            "test_file": "tests/test_client_cve_demos.py",
+            "cmd": ".venv/bin/pytest {test}",
+            "setup": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"
+          }
+        },
+        {
+          "id": "Z03-AC02",
+          "mandatory": true,
+          "statement": "full suite, client corpus and end-to-end simulation green",
+          "verifier": {
+            "type": "command",
+            "cmd": ".venv/bin/pytest && bash scripts/run_clients.sh && python3 scripts/e2e_client.py",
+            "expect_exit": 0
+          }
+        },
+        {
+          "id": "Z03-AC03",
+          "mandatory": true,
+          "statement": "changes stay in the approved scope",
+          "verifier": {
+            "type": "scope"
+          }
+        },
+        {
+          "id": "Z03-AC04",
+          "mandatory": true,
+          "statement": "working tree clean after local commit",
+          "verifier": {
+            "type": "command",
+            "cmd": "git diff --quiet && git diff --cached --quiet",
+            "expect_exit": 0
+          }
+        }
+      ],
+      "stop_rules": [
+        "Use only SBOM and OSV artifacts downloaded from the passing pinned GitHub client runs; do not hand-edit snapshots.",
+        "Do not describe the fixtures as customer validation or proof of market demand."
+      ]
     }
-  ,
-    {"id":"Z03","title":"Freeze real-CVE SBOM client fixtures","phase":"implement","owner":"lane-a","depends_on":["Z02"],"requirements":["REAL-SYFT-SNAPSHOTS"],"description":"Preserve the Syft-generated client SBOMs and OSV snapshots from the passing GitHub demo runs, with offline receipt-verified expectations for four real CVEs.","scope":{"allow":["docs/CLIENTS.md","examples/client-projects/go-xnet/advisories.json.in","examples/client-projects/go-xnet/expected.json","examples/client-projects/go-xnet/sbom.json.in","examples/client-projects/java-log4j/advisories.json.in","examples/client-projects/java-log4j/expected.json","examples/client-projects/java-log4j/sbom.json.in","examples/client-projects/npm-lodash/advisories.json.in","examples/client-projects/npm-lodash/expected.json","examples/client-projects/npm-lodash/sbom.json.in","examples/client-projects/python-django/advisories.json.in","examples/client-projects/python-django/expected.json","examples/client-projects/python-django/sbom.json.in","tests/test_client_cve_demos.py"]},"criteria":[{"id":"Z03-AC01","mandatory":true,"statement":"fixture tests fail on the baseline and pass with captured client snapshots","verifier":{"type":"test_red_green","test_file":"tests/test_client_cve_demos.py","cmd":".venv/bin/pytest {test}","setup":"uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e '.[dev]'"}},{"id":"Z03-AC02","mandatory":true,"statement":"full suite, client corpus and end-to-end simulation green","verifier":{"type":"command","cmd":".venv/bin/pytest && bash scripts/run_clients.sh && python3 scripts/e2e_client.py","expect_exit":0}},{"id":"Z03-AC03","mandatory":true,"statement":"changes stay in the approved scope","verifier":{"type":"scope"}},{"id":"Z03-AC04","mandatory":true,"statement":"working tree clean after local commit","verifier":{"type":"command","cmd":"git diff --quiet && git diff --cached --quiet","expect_exit":0}}],"stop_rules":["Use only SBOM and OSV artifacts downloaded from the passing pinned GitHub client runs; do not hand-edit snapshots.","Do not describe the fixtures as customer validation or proof of market demand."]}]
+  ]
 }
